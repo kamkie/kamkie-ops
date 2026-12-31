@@ -1,12 +1,13 @@
 // Finds where recent work stands from run records in folders you name, then checks Git.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
-import { isMain, main, parseArgs, UsageError } from './lib.mjs'
+import { checkout, isMain, main, parseArgs, UsageError } from './lib.mjs'
 
 const usage = `Usage: node recall.mjs <home-folder> [--app key] [--topic words] [--days 7] [--today YYYY-MM-DD]
 Reads _private/runs/<id>/ and apps/<key>/_private/runs/<id>/ under the home folder.
-Each run may hold run.jsonl from tools/home, run.json or a README.md. Nothing outside those folders is read.`
+Each run may hold run.jsonl from tools/home, run.json or a README.md. Nothing outside those folders is read.
+From a linked worktree, the records come from its primary checkout.`
 
 const DAY = 86_400_000
 
@@ -54,14 +55,25 @@ export function liveState(run) {
   return `branch ${run.branch} is at ${now.slice(0, 7)}${run.commit ? ', as recorded' : ''}`
 }
 
-export function recall(home, { app, topic, days = 7, now = Date.now() } = {}) {
+// Private records live in the primary checkout, so a linked worktree would look empty.
+export function recordsHome(folder) {
+  const full = realpathSync(folder)
+  const place = checkout(full)
+  if (!place?.linked) return full
+  if (!place.primary) throw new UsageError(`${folder} is a linked worktree without a primary checkout. Name the folder that holds the records`)
+  return path.join(place.primary, path.relative(realpathSync(place.top), full))
+}
+
+export function recall(folder, { app, topic, days = 7, now = Date.now() } = {}) {
   if (app && !/^[a-z0-9][a-z0-9-]*$/.test(app)) throw new UsageError('--app is a key such as day-log')
+  const home = recordsHome(folder)
   const all = runFolders(home, app).map(readRun)
   const terms = (topic ?? '').toLowerCase().split(/\s+/).filter(Boolean)
   const matches = ({ id, text = '' }) => terms.every((term) => `${id}\n${text}`.toLowerCase().includes(term))
   const readable = all.filter(({ unreadable }) => !unreadable)
   const recent = readable.filter(({ when }) => when >= now - days * DAY && when <= now + DAY)
   return {
+    home,
     runs: recent.filter(matches).sort((a, b) => b.when - a.when).map((run) => ({ ...run, live: liveState(run) })),
     older: readable.filter((run) => !recent.includes(run) && matches(run)).length,
     unreadable: all.filter(({ unreadable }) => unreadable)
@@ -71,13 +83,12 @@ export function recall(home, { app, topic, days = 7, now = Date.now() } = {}) {
 if (isMain(import.meta.url)) await main(async (argv) => {
   const args = parseArgs(argv, { values: ['app', 'topic', 'days', 'today'], flags: ['help'] })
   if (args.help || args._.length !== 1) { console.log(usage); return args.help ? 0 : 2 }
-  const home = path.resolve(args._[0])
   const days = Number(args.days ?? 7)
   if (!(days > 0)) throw new UsageError('--days is a positive number')
   if (args.today && !/^\d{4}-\d{2}-\d{2}$/.test(args.today)) throw new UsageError('--today is YYYY-MM-DD')
-  if (!existsSync(home)) throw new UsageError(`Not a folder: ${args._[0]}`)
-  const { runs, older, unreadable } = recall(home, { app: args.app, topic: args.topic, days, now: args.today ? Date.parse(args.today) + DAY - 1 : undefined })
-  console.log(`Looked at ${args.app ?? 'shared and app'} runs from the last ${days} day(s)${args.topic ? ` about "${args.topic}"` : ''}.`)
+  if (!existsSync(args._[0])) throw new UsageError(`Not a folder: ${args._[0]}`)
+  const { home, runs, older, unreadable } = recall(args._[0], { app: args.app, topic: args.topic, days, now: args.today ? Date.parse(args.today) + DAY - 1 : undefined })
+  console.log(`Looked at ${args.app ?? 'shared and app'} runs from the last ${days} day(s)${args.topic ? ` about "${args.topic}"` : ''}.\nRecords: ${home}`)
   for (const run of runs) {
     console.log(`\n${run.goal ?? run.id}${run.status ? ` · ${run.status}` : ''}`)
     console.log(`  Record: ${path.relative(home, run.dir).replaceAll('\\', '/')}, ${new Date(run.when).toISOString().slice(0, 10)}`)

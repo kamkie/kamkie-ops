@@ -15,7 +15,7 @@ Name the topic, app and period. Use the last seven days when none is given, and 
 node tools/improve/recall.mjs path/to/engineering-home --app day-log --topic export
 ```
 
-This reads `apps/<key>/_private/runs/<id>/` and `_private/runs/<id>/` in the primary checkout. Leave out `--app` to include work across apps. It understands the `run.jsonl` written by [tools/home](../../docs/options/state.md). By hand, use a `README.md` with a title and `Status:` and `Next:` lines. Add a `run.json` when you also want the branch checked:
+This reads `apps/<key>/_private/runs/<id>/` and `_private/runs/<id>/` in the primary checkout, even when you name a linked worktree. Leave out `--app` to include work across apps. It understands the `run.jsonl` written by [tools/home](../../docs/options/state.md). By hand, use a `README.md` with a title and `Status:` and `Next:` lines. Add a `run.json` when you also want the branch checked:
 
 ```json
 {

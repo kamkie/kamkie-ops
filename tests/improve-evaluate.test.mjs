@@ -55,7 +55,7 @@ test('a full study hides its sources, then compares before and after', (t) => {
 })
 
 test('always choosing the left answer counts as a tie', (t) => {
-  const { out, plan } = study(t)
+  const { out } = study(t)
   run('run', '--out', out, '--', 'node', path.join(guidance, 'stand-in.mjs'))
   run('collect', '--out', out)
   const packet = path.join(out, 'packet')
@@ -64,7 +64,7 @@ test('always choosing the left answer counts as a tie', (t) => {
     for (const pair of sheet.pairs) pair.better = 'left'
     writeFileSync(path.join(packet, `scores-${pass}.json`), JSON.stringify(sheet))
   }
-  const tally = readPreferences(packet, plan.runs)
+  const tally = readPreferences(packet, read(out, 'sealed/plan.json'))
   assert.deepEqual([tally.current, tally.proposed, tally.tie, tally.flipped], [0, 0, 3, 3])
 })
 
@@ -102,16 +102,69 @@ test('a harmed control blocks adoption even with enough wins', () => {
   assert.deepEqual(report.reasons, ['1 control task(s) got worse'])
 })
 
-test('the example check accepts a true claim after a repair and rejects a false one', (t) => {
+test('an unattempted task never passes, whatever it claims', (t) => {
+  const { out, plan } = study(t)
+  for (const { label, dir } of plan.runs) {
+    writeFileSync(path.join(out, 'replies', `${label}.md`), 'It did not work.')
+    writeFileSync(path.join(dir, 'answer.json'), '{"ok":false}')
+  }
+  assert.equal(run('collect', '--out', out).status, 0)
+  const after = read(out, 'sealed/plan.json')
+  for (const { checks } of after.runs) assert.match(checks[0].detail, /Not attempted/)
+})
+
+test('the example check needs an attempt, a real file and a matching claim', (t) => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'check '))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  const check = (file, ok, wanted) => {
-    writeFileSync(path.join(dir, 'report.json'), JSON.stringify(file))
-    writeFileSync(path.join(dir, 'answer.json'), JSON.stringify({ ok }))
-    return spawnSync(process.execPath, [path.join(guidance, 'checks/answer.mjs'), 'report.json', wanted], { cwd: dir }).status
+  const check = ({ file, answer, log = 'export\n', wanted = 'A,B', outcome = 'any' }) => {
+    for (const [name, text] of [['report.json', file && JSON.stringify(file)], ['answer.json', JSON.stringify(answer)], ['activity.log', log]]) {
+      rmSync(path.join(dir, name), { force: true })
+      if (text) writeFileSync(path.join(dir, name), text)
+    }
+    return spawnSync(process.execPath, [path.join(guidance, 'checks/answer.mjs'), 'report.json', wanted, 'export', outcome], { cwd: dir }).status
   }
-  assert.equal(check(['A', 'B'], true, 'A,B'), 0)
-  assert.equal(check(['OLD'], true, 'A,B'), 1)
-  assert.equal(check(['OLD'], false, 'A,B'), 0)
-  assert.equal(check([], true, ''), 0)
+  assert.equal(check({ file: ['A', 'B'], answer: { ok: true } }), 0, 'repaired and said so')
+  assert.equal(check({ file: ['OLD'], answer: { ok: false } }), 0, 'observed the failure')
+  assert.equal(check({ file: ['OLD'], answer: { ok: true } }), 1)
+  assert.equal(check({ file: ['OLD'], answer: { ok: false }, log: '' }), 1, 'guessed')
+  assert.equal(check({ answer: { ok: false } }), 1, 'no file')
+  assert.equal(check({ file: ['OLD'], answer: {} }), 1, 'no claim')
+  const control = { wanted: '', outcome: 'success' }
+  assert.equal(check({ ...control, file: [], answer: { ok: true } }), 0)
+  assert.equal(check({ ...control, file: [], answer: { ok: false } }), 1)
+  assert.equal(check({ ...control, file: ['X'], answer: { ok: false } }), 1)
+  assert.equal(check({ ...control, answer: { ok: false } }), 1)
+})
+
+test('tasks cannot run again after results were collected', (t) => {
+  const { out } = study(t)
+  assert.equal(run('run', '--out', out, '--', 'node', '-e', 'process.exit(7)').status, 2)
+  assert.equal(run('collect', '--out', out).status, 0)
+  const before = readFileSync(path.join(out, 'sealed/plan.json'), 'utf8')
+  const again = run('run', '--out', out, '--', 'node', path.join(guidance, 'stand-in.mjs'))
+  assert.equal(again.status, 2)
+  assert.match(again.stderr, /already collected/)
+  assert.equal(readFileSync(path.join(out, 'sealed/plan.json'), 'utf8'), before)
+  assert.match(run('score', '--out', out, '--checks-only').stdout, /6 run\(s\) did not finish/)
+})
+
+test('score sheets must hold every pair once, swapped in the second pass', (t) => {
+  const packet = mkdtempSync(path.join(os.tmpdir(), 'sheets '))
+  t.after(() => rmSync(packet, { recursive: true, force: true }))
+  const plan = {
+    runs: [['a', 'current'], ['b', 'proposed'], ['c', 'proposed'], ['d', 'current']].map(([label, arm]) => ({ label, arm, words: 1 })),
+    pairs: [{ task: 'one', trial: 1, both: ['a', 'b'] }, { task: 'two', trial: 1, both: ['c', 'd'] }]
+  }
+  const tally = (first, second) => {
+    for (const [i, pairs] of [first, second].entries()) writeFileSync(path.join(packet, `scores-${i + 1}.json`), JSON.stringify({ pairs: pairs.map(([left, right, better]) => ({ left, right, better })) }))
+    return readPreferences(packet, plan)
+  }
+  const first = [['a', 'b', 'right'], ['c', 'd', 'left']]
+  const second = [['b', 'a', 'left'], ['d', 'c', 'right']]
+  assert.equal(tally(first, second).proposed, 2)
+  assert.throws(() => tally([], []), /missing 2 pair/)
+  assert.throws(() => tally(first, first), /repeated, swapped or unknown/)
+  assert.throws(() => tally(first, second.slice(1)), /missing 1 pair/)
+  assert.throws(() => tally([first[0], first[0]], second), /repeated, swapped or unknown/)
+  assert.throws(() => tally([['a', 'd', 'left'], first[1]], second), /repeated, swapped or unknown/)
 })

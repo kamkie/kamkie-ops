@@ -26,6 +26,7 @@ export function loadMap(file) {
       if (!item.id || ids.has(id)) throw new UsageError(`Case ids must be present and unique: ${id}`)
       ids.add(id)
       if (!item.expect || !Object.keys(item.expect).length) throw new UsageError(`${id} has no expected result`)
+      checkExpect(item.expect)
     }
   }
   return { ...map, root, file: path.resolve(file) }
@@ -33,10 +34,25 @@ export function loadMap(file) {
 
 const at = (value, keys) => (keys ? keys.split('.') : []).reduce((node, key) => node?.[key], value)
 
+// A misspelled expectation would otherwise pass without checking anything.
+function checkExpect(expect) {
+  const only = (value, known, where) => {
+    for (const key of Object.keys(value)) if (!known.includes(key)) throw new UsageError(`Unknown expectation "${key}"${where}. Use ${known.join(', ')}`)
+  }
+  only(expect, ['exit', 'stdout', 'stderr', 'files'], '')
+  for (const [name, want] of Object.entries(expect.files ?? {})) {
+    if (!want || typeof want !== 'object' || Array.isArray(want)) throw new UsageError(`The expectation for ${name} must be an object`)
+    only(want, ['exists', 'written', 'contains', 'equals', 'at', 'pluck'], ` for ${name}`)
+    if ('exists' in want && typeof want.exists !== 'boolean') throw new UsageError(`${name}: exists is true or false`)
+    if ('written' in want && want.written !== true) throw new UsageError(`${name}: written can only be true`)
+    if (want.exists === false && Object.keys(want).length > 1) throw new UsageError(`${name}: a file that should not exist cannot have other expectations`)
+    if (('at' in want || 'pluck' in want) && !('equals' in want)) throw new UsageError(`${name}: at and pluck need equals`)
+  }
+}
+
 export function compare(expect, result, work) {
+  checkExpect(expect)
   const problems = []
-  const known = ['exit', 'stdout', 'stderr', 'files']
-  for (const key of Object.keys(expect)) if (!known.includes(key)) throw new UsageError(`Unknown expectation "${key}". Use ${known.join(', ')}`)
   const exit = expect.exit ?? 0
   if (result.code !== exit) problems.push(`exit code was ${result.timedOut ? 'none, it timed out' : result.code ?? result.error}, expected ${exit}`)
   for (const stream of ['stdout', 'stderr']) {

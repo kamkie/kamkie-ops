@@ -1,6 +1,6 @@
 // Compares current and proposed guidance on matched tasks, with sources hidden from the judge.
 import { randomBytes, randomInt } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { command, execute, failureLine, inside, isMain, main, parseArgs, privateOutput, readJson, UsageError, writeJson } from './lib.mjs'
@@ -71,6 +71,7 @@ export function prepare(file, out) {
 
 export async function runAll(out, argv, { timeoutMs = 600_000, jobs = 1 } = {}) {
   const plan = loadPlan(out)
+  if (existsSync(path.join(out, 'packet'))) throw new UsageError('Results were already collected and may have been reviewed. Prepare a new study to run tasks again')
   // The agent runs inside each workspace, so a script named relative to here needs its full path.
   argv = argv.map((part, i) => i && existsSync(part) && statSync(part).isFile() ? path.resolve(part) : part)
   plan.runner = argv
@@ -96,11 +97,14 @@ export async function runAll(out, argv, { timeoutMs = 600_000, jobs = 1 } = {}) 
 export async function collect(out) {
   const plan = loadPlan(out)
   const { study, runs } = plan
-  const packet = path.join(out, 'packet')
-  if (existsSync(packet)) throw new UsageError('The packet already exists. Scores may refer to it, so prepare a new study for new results')
+  const finished = path.join(out, 'packet')
+  if (existsSync(finished)) throw new UsageError('The packet already exists. Scores may refer to it, so prepare a new study for new results')
   const reply = (run) => path.join(out, 'replies', `${run.label}.md`)
   const absent = runs.filter((run) => run.state === 'waiting' && !existsSync(reply(run)))
   if (absent.length) throw new UsageError(`${absent.length} task(s) have no reply yet: ${absent.map(({ label }) => label).join(', ')}`)
+  // Build beside the final folder, so an interrupted collect can simply be repeated.
+  const packet = path.join(out, 'packet.unfinished')
+  rmSync(packet, { recursive: true, force: true })
   for (const run of runs) {
     if (run.state === 'waiting') run.state = 'done'
     const task = study.tasks.find(({ id }) => id === run.task)
@@ -121,7 +125,7 @@ export async function collect(out) {
   const pairs = []
   for (const task of study.tasks) for (let trial = 1; trial <= (study.trials ?? 1); trial++) {
     const both = shuffle(runs.filter((run) => run.task === task.id && run.trial === trial)).map(({ label }) => label)
-    pairs.push({ prompt: task.prompt, both })
+    pairs.push({ task: task.id, trial, prompt: task.prompt, both })
   }
   // Two passes with the order swapped show whether a judge simply prefers the first answer.
   for (const pass of [1, 2]) {
@@ -131,24 +135,31 @@ export async function collect(out) {
       pairs: shuffle(pairs.map(({ prompt, both }) => ({ prompt, left: both[pass - 1], right: both[2 - pass], better: null, why: '' })))
     })
   }
+  plan.pairs = pairs.map(({ task, trial, both }) => ({ task, trial, both }))
+  renameSync(packet, finished)
   savePlan(out, plan)
   return pairs.length
 }
 
-export function readPreferences(packet, runs) {
+// Every matched pair must appear once per pass, with left and right swapped in the second.
+export function readPreferences(packet, { runs, pairs }) {
+  if (!pairs?.length) throw new UsageError('Run collect first')
   const votes = new Map()
   for (const pass of [1, 2]) {
     const sheet = readJson(path.join(packet, `scores-${pass}.json`))
+    const expected = new Set(pairs.map(({ both }) => `${both[pass - 1]},${both[2 - pass]}`))
+    if (!Array.isArray(sheet.pairs)) throw new UsageError(`scores-${pass}.json has no list of pairs`)
     for (const { left, right, better } of sheet.pairs) {
+      if (!expected.delete(`${left},${right}`)) throw new UsageError(`scores-${pass}.json has a repeated, swapped or unknown pair: ${left} and ${right}`)
       if (!['left', 'right', 'tie'].includes(better)) throw new UsageError(`scores-${pass}.json has a pair without left, right or tie: ${left} and ${right}`)
       const key = [left, right].sort().join()
       votes.set(key, [...(votes.get(key) ?? []), better === 'tie' ? 'tie' : better === 'left' ? left : right])
     }
+    if (expected.size) throw new UsageError(`scores-${pass}.json is missing ${expected.size} pair(s)`)
   }
   const tally = { current: 0, proposed: 0, tie: 0, flipped: 0, longerWon: 0 }
   for (const [key, picks] of votes) {
     const both = key.split(',').map((label) => runs.find((run) => run.label === label))
-    if (picks.length !== 2 || both.includes(undefined)) throw new UsageError('The score sheets do not match this study')
     if (picks[0] !== picks[1]) { tally.tie++; tally.flipped++; continue }
     if (picks[0] === 'tie') { tally.tie++; continue }
     const winner = both.find(({ label }) => label === picks[0])
@@ -209,7 +220,7 @@ if (isMain(import.meta.url)) await main(async (argv) => {
   }
   if (action === 'score') {
     const plan = loadPlan(out)
-    const report = score(plan, args['checks-only'] ? undefined : readPreferences(path.join(out, 'packet'), plan.runs))
+    const report = score(plan, args['checks-only'] ? undefined : readPreferences(path.join(out, 'packet'), plan))
     writeJson(path.join(out, 'report.json'), report)
     console.log(report.question)
     for (const pair of report.pairs) console.log(`${pair.outcome.padEnd(11)} ${pair.task} · ${pair.kind}, trial ${pair.trial}`)

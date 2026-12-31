@@ -27,6 +27,10 @@ node tools/improve/evaluate.mjs collect --out path/to/ignored-folder
 
 Every task runs once per version and trial, in a separate folder and random order. The agent receives the prompt on standard input. Without a command-line agent, follow `todo.md` in fresh sessions and save each reply, then run `collect`.
 
+Repeating `run` retries only failed runs, in the folder they left behind. After `collect`, prepare a new study instead.
+
+Have each check confirm that the task was attempted. A guess can match the expected answer.
+
 Keep the model, settings and permissions identical. Turn off personal instructions where the client allows it, because they reach both versions and can hide a difference. Check a session's own record to confirm it read the guidance. The separate folders do not stop an agent from reading elsewhere on the machine.
 
 ## 3. Review without the labels

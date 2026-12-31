@@ -42,6 +42,7 @@ test('errors and missing reports invalidate a measurement', async () => {
   const config = read('bench/comparison.json')
   config.after.run = ['node', '-e', 'console.log(JSON.stringify({work:12000,errors:2,result:6000,ms:1}))']
   assert.match((await bench(config, path.join(examples, 'bench'), 1)).invalid[0], /reported 2 errors/)
+  await assert.rejects(bench({ ...config, expect: { work: 12000, results: 6000 } }, examples, 1), /Unknown expectation "results"/)
   config.after.run = ['node', '-e', 'console.log("done")']
   assert.match((await bench(config, path.join(examples, 'bench'), 1)).invalid[0], /did not print a JSON report/)
 })

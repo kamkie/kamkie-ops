@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { privateOutput } from '../tools/improve/lib.mjs'
+import { compare } from '../tools/improve/verify.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const tool = path.join(root, 'tools/improve/verify.mjs')
@@ -96,4 +98,75 @@ test('results are saved only where Git ignores them', (t) => {
   writeFileSync(path.join(dir, '.gitignore'), '**/_private/\n')
   assert.equal(run('run', map, '--out', out).status, 0)
   assert.equal(JSON.parse(readFileSync(path.join(out, 'verify.json'), 'utf8')).results.length, 3)
+})
+
+test('misspelled file expectations are rejected before anything runs', (t) => {
+  assert.throws(() => compare({ files: { 'entries.json': { equal: [] } } }, { code: 0 }, sample), /Unknown expectation "equal" for entries\.json/)
+  assert.throws(() => compare({ files: { 'entries.json': { at: 'entries' } } }, { code: 0 }, sample), /need equals/)
+  assert.deepEqual(compare({ files: { 'entries.json': { pluck: 'id', equals: ['A', 'B', 'C'] } } }, { code: 0 }, sample), [])
+  const { map, change } = copy(t)
+  change((value) => { value.features[0].cases[2].expect.files['report.json'] = { exist: false } })
+  const result = run('run', map)
+  assert.equal(result.status, 2)
+  assert.equal(result.stdout, '')
+})
+
+function repository(t, rules) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'private test '))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const repo = path.join(dir, 'primary')
+  mkdirSync(repo)
+  const git = (...args) => { const result = spawnSync('git', ['-C', repo, '-c', 'user.name=Example', '-c', 'user.email=example@example.com', ...args], { encoding: 'utf8' }); assert.equal(result.status, 0, result.stderr) }
+  git('init', '-q')
+  writeFileSync(path.join(repo, '.gitignore'), rules)
+  git('add', '.'); git('commit', '-q', '-m', 'one')
+  return { dir, repo, git }
+}
+
+test('ignoring only JSON does not make a folder private', (t) => {
+  const { repo } = repository(t, '*.json\n')
+  assert.throws(() => privateOutput(path.join(repo, 'study')), /not ignored by Git as a whole folder/)
+  assert.throws(() => privateOutput(repo), /already tracks/)
+})
+
+test('an ignored folder works before and after it exists, unless Git tracks a file in it', (t) => {
+  const { repo, git } = repository(t, '**/_private/\n')
+  const out = path.join(repo, 'apps/day-log/_private/runs/one')
+  assert.equal(path.basename(privateOutput(out)), 'one')
+  mkdirSync(out, { recursive: true })
+  assert.equal(path.basename(privateOutput(out)), 'one')
+  writeFileSync(path.join(out, 'note.md'), 'x')
+  git('add', '-f', 'apps')
+  assert.throws(() => privateOutput(out), /already tracks/)
+})
+
+test('a linked worktree is refused and the primary checkout is named', (t) => {
+  const { dir, repo, git } = repository(t, '**/_private/\n')
+  git('worktree', 'add', '-q', path.join(dir, 'linked'))
+  assert.throws(() => privateOutput(path.join(dir, 'linked/_private/runs/one')), /linked worktree.*primary/s)
+  assert.ok(privateOutput(path.join(repo, '_private/runs/one')))
+})
+
+test('a link is checked where it leads', (t) => {
+  const { dir, repo } = repository(t, '**/_private/\n')
+  mkdirSync(path.join(repo, 'public'))
+  symlinkSync(path.join(repo, 'public'), path.join(dir, 'outside'), 'junction')
+  assert.throws(() => privateOutput(path.join(dir, 'outside/one')), /not ignored/)
+})
+
+test('a repository Git cannot read is refused, a plain folder is accepted', (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'private test '))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  assert.ok(privateOutput(path.join(dir, 'one')))
+  writeFileSync(path.join(dir, '.git'), 'gitdir: missing\n')
+  assert.throws(() => privateOutput(path.join(dir, 'one')), /Git could not check/)
+})
+
+test('a missing Windows drive ends with an error', { skip: process.platform !== 'win32' }, (t) => {
+  const letter = [...'QRSTUVWXYZKLMNOP'].find((name) => !existsSync(`${name}:/`))
+  if (!letter) return t.skip('every drive letter is in use')
+  // A separate process, so a returning loop fails this test instead of hanging the suite.
+  const result = spawnSync(process.execPath, [tool, 'run', path.join(sample, 'feature-map.json'), '--out', `${letter}:/missing/run`], { encoding: 'utf8', timeout: 10_000 })
+  assert.equal(result.status, 2)
+  assert.match(result.stderr, /does not exist/)
 })

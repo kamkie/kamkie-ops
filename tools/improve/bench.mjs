@@ -69,6 +69,7 @@ export async function bench(config, cwd, runs = config.runs ?? 7) {
   if (!config.before?.run || !config.after?.run) throw new UsageError('The comparison needs before.run and after.run')
   if (!config.claim) throw new UsageError('Write the claim you want to test before measuring')
   if (!(config.expect?.work > 0)) throw new UsageError('expect.work must say how much work each run completes')
+  for (const key of Object.keys(config.expect)) if (!['work', 'result'].includes(key)) throw new UsageError(`Unknown expectation "${key}". Use work, result`)
   if (!Number.isInteger(runs) || runs < 1) throw new UsageError('--runs must be a positive whole number')
   if (!['process', 'ms', undefined].includes(config.measure)) throw new UsageError('measure is "process" or "ms"')
   const times = { before: [], after: [] }

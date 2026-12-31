@@ -78,15 +78,24 @@ On 31 December 2026 we ran the guidance example with Claude Haiku through Claude
 1. The scripts were obvious fakes, so agents discussed the fake code. One check also failed an agent that had repaired the script and truthfully said so. We made the scripts realistic and compared each claim with the file.
 2. "Did that work?" could mean the first run or the final file. We asked agents to leave the files alone.
 
-In the final version, both versions of the guidance passed all six runs, two for each of three tasks. A separate Claude Sonnet reviewer, unaware of the source, preferred the proposed text three times and the current text once. Two pairs were ties because the choice changed when left and right were swapped. **By the rule set beforehand, we would keep the current guidance.** This small set of tasks did not need the extra sentence.
+A later review found a third problem: an agent could skip the work, answer "it failed" and pass. The sample scripts now log each run, and the check needs that log, the produced file and a matching claim. For the quiet day, only success counts.
 
-Two runs per task cannot show how often a mistake happens. We later renamed one sample note, from `letters.markdown` to `letters.txt`, without repeating the trial. The client also added the same kind of status footer to many replies in both versions, so its own settings were not fully removed.
+We then repeated the study. In both rounds, the current and proposed guidance passed all six runs, two for each of three tasks. A separate Claude Sonnet reviewer, unaware of the source, chose between the replies:
+
+| Round | Preferred proposed | Preferred current | Tie |
+| --- | --- | --- | --- |
+| Before the check was repaired | 3 | 1 | 2 |
+| After | 1 | 3 | 2 |
+
+**By the rule set beforehand, we would keep the current guidance.** The reviewer's preference reversed between rounds, so this few pairs cannot show which text reads better. All four ties came from choices that changed when left and right were swapped.
+
+The client also added the same kind of status footer to every reply in the second round, so its own settings were not fully removed.
 
 The scripted agent in the demo shows two wins because it was written to. It demonstrates the steps and says nothing about real models.
 
 ## Keep results private
 
-Pass `--out` or `--state` to save results. Inside a Git repository, the tools refuse a folder that Git does not ignore. Use one place per task, in the primary checkout:
+Pass `--out` or `--state` to save results. Inside a Git repository, the tools need the whole folder to be ignored. They refuse a linked worktree, because its files disappear when it is removed. Use one place per task, in the primary checkout:
 
 - `apps/<key>/_private/runs/<id>/` for work on one app
 - `_private/runs/<id>/` for work across apps

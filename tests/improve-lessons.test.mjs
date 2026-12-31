@@ -76,6 +76,20 @@ test('recall keeps to the app, topic and period, and compares records with Git',
   assert.throws(() => recall(home, { app: '../other', now }), /--app is a key/)
 })
 
+test('recall in a linked worktree reads the primary checkout', (t) => {
+  const dir = temp(t)
+  const primary = path.join(dir, 'primary')
+  mkdirSync(primary)
+  const git = (...args) => assert.equal(spawnSync('git', ['-C', primary, '-c', 'user.name=Example', '-c', 'user.email=example@example.com', ...args]).status, 0)
+  git('init', '-q'); git('commit', '-q', '--allow-empty', '-m', 'one'); git('worktree', 'add', '-q', path.join(dir, 'linked'))
+  const run = path.join(primary, 'apps/day-log/_private/runs/one')
+  mkdirSync(run, { recursive: true })
+  writeFileSync(path.join(run, 'run.json'), '{"goal":"Export","updated":"2030-01-31"}')
+  const result = recall(path.join(dir, 'linked'), { app: 'day-log', now: Date.parse('2030-02-01') })
+  assert.deepEqual(result.runs.map(({ id }) => id), ['one'])
+  assert.equal(path.basename(result.home), 'primary')
+})
+
 test('skills are named after their folders and every local link works', () => {
   const pages = [path.join(root, 'docs/options/improve.md'), path.join(root, 'examples/improve/by-hand/README.md')]
   const own = ['create-verification-skill', 'maintain-verification-skill', 'benchmark-checklist', 'reflect', 'correct', 'recall', 'hillclimb', 'evaluate-guidance', 'prune-notes']
