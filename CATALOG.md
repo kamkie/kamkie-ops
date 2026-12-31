@@ -4,9 +4,10 @@
 
 | What are you changing? | Start here |
 | --- | --- |
-| Live meeting assistance or the record of a meeting | [Minuta](https://github.com/kamkie/minuta) |
-| Bookmark behavior across different implementations of the same product | [Stackverse](https://github.com/kamkie/stackverse) |
-| Generating commit messages or committing and pushing changes from a JetBrains IDE | [AI Commit All](https://github.com/kamkie/intellij-ai-commit-all-plugin) |
+| Live meeting assistance or the record of a meeting | [Minuta](apps/minuta/README.md) |
+| Bookmark behavior across different implementations of the same product | [Stackverse](apps/stackverse/README.md) |
+| Generating commit messages or committing and pushing changes from a JetBrains IDE | [AI Commit All](apps/ai-commit-all/README.md) |
+| Why did the final day disappear from a sample export? | [Day Log](apps/day-log/README.md) |
 | Currently installed agent instructions, hooks, plugins or skills | [agent-customizations](https://github.com/kamkie/agent-customizations) |
 | Shared engineering practices and the project starter | [kamkie-ops](README.md) |
 
