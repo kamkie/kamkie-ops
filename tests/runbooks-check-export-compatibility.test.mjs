@@ -31,3 +31,9 @@ test('finds the first data loss and preserves the single-day control', () => {
     if (mode === 'reader') assert.equal(failed[0].reader, 'old')
   }
 })
+
+test('distinguishes invocation errors from findings', () => {
+  assert.match(run(2, 'typo'), /Use /)
+  assert.match(run(2, 'replay', path('missing.json')), /Cannot read input/)
+  assert.match(run(2, 'replay', path('README.md')), /Invalid JSON/)
+})

@@ -1,15 +1,28 @@
 import { readFileSync } from 'node:fs'
 
+function inputError(message) {
+  console.error(message)
+  process.exit(2)
+}
+
+function readInput(source) {
+  try {
+    return JSON.parse(readFileSync(source, 'utf8'))
+  } catch (error) {
+    inputError(error instanceof SyntaxError ? 'Invalid JSON input' : 'Cannot read input (' + error.code + ')')
+  }
+}
+
 const [namespace = 'sample', owner = 'batch', file, ...extra] = process.argv.slice(2)
-if (extra.length) throw Error('Use <namespace> <owner> [events.json]')
-const events = JSON.parse(readFileSync(file ?? new URL('./events.json', import.meta.url)))
+if (extra.length || process.argv.length === 3 || !namespace.trim() || !owner.trim()) inputError('Use <namespace> <owner> [events.json]')
+const events = readInput(file ?? new URL('./events.json', import.meta.url))
 const groups = new Map()
 for (const event of events) {
   if (event.namespace !== namespace || event.owner !== owner) continue
   const { reason, unit, at } = event
   if (![reason, unit, at].every(value => typeof value === 'string' && value.trim()) ||
       !Number.isFinite(Date.parse(at)) || new Date(at).toISOString().replace('.000Z', 'Z') !== at) {
-    throw Error('Need reason, unit and UTC timestamp')
+    inputError('Need reason, unit and UTC timestamp')
   }
   const group = groups.get(reason) ?? { count: 0, units: new Set(), first: Infinity, last: -Infinity }
   group.count++

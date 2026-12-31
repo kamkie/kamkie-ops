@@ -2,9 +2,14 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
 
+function inputError(message) {
+  console.error(message)
+  process.exit(2)
+}
+
 const [mode = 'clean', ...extra] = process.argv.slice(2)
 if (!['clean', 'stale-tag', 'stale-view', 'lost-header'].includes(mode) || extra.length) {
-  throw Error('Use clean | stale-tag | stale-view | lost-header')
+  inputError('Use clean | stale-tag | stale-view | lost-header')
 }
 
 let title = 'Draft'
@@ -44,9 +49,9 @@ async function step(name, expectedStatus, expectedView) {
   assert.equal(view, expectedView, name + ' displayed title')
 }
 
-server.listen(0, '127.0.0.1')
-await once(server, 'listening')
 try {
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
   await step('cold', 200, 'Draft')
   await step('unchanged', 304, 'Draft')
   title = 'Published'
@@ -55,6 +60,9 @@ try {
   await step('outage', 503, 'Unavailable')
   title = 'Published'
   await step('returned', 304, 'Published')
+} catch (error) {
+  console.error(error.message)
+  process.exitCode = error instanceof assert.AssertionError ? 1 : 2
 } finally {
   server.close()
   server.closeAllConnections()

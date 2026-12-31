@@ -21,6 +21,8 @@ node --test tests/runbooks-check-export-compatibility.test.mjs
 
 The first command exits 1. Find the row with both IDs exported and only A imported. The second command exercises a compatible pair of versions. The test checks the failure as well as the success.
 
+All six commands return 0 for success, 1 for a finding or evidence gap and 2 for a usage error or unreadable input. For example, `node runbooks/check-export-compatibility/run.mjs raeder` returns 2. A missing timestamp in readable release evidence is a finding. A missing file or malformed JSON means the comparison could not run.
+
 ## Keep the parts you use
 
 Copy a folder for a repeatable comparison, or start with the [manual template](../../templates/runbook/README.md) when judgment matters more than repetition. Keep procedures specific to an app in `apps/<key>/runbooks/<action>/`. Adapt the README commands and test paths when moving a folder. To retire a script, remove its command section, `run.mjs` and matching `tests/runbooks-<action>.test.mjs`. To retire a whole procedure, remove its folder, matching test and inbound links. Keep fixtures referenced by remaining manual steps.

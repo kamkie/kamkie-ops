@@ -39,3 +39,9 @@ test('storage only, worker deficit and absent mapping are distinct', () => {
   data.observations[1].ready = 1
   assert.match(withData(data, 0, 'stage'), /as expected/)
 })
+
+test('distinguishes invocation errors from findings', () => {
+  assert.match(run(2, 'test', 'bad', 'extra'), /Use /)
+  assert.match(run(2, 'test', path('missing.json')), /Cannot read input/)
+  assert.match(run(2, 'test', path('README.md')), /Invalid JSON/)
+})

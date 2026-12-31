@@ -1,13 +1,26 @@
 import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 
-const { entries, cases } = JSON.parse(readFileSync(new URL('./days.json', import.meta.url)))
+function inputError(message) {
+  console.error(message)
+  process.exit(2)
+}
+
+function readInput(source) {
+  try {
+    return JSON.parse(readFileSync(source, 'utf8'))
+  } catch (error) {
+    inputError(error instanceof SyntaxError ? 'Invalid JSON input' : 'Cannot read input (' + error.code + ')')
+  }
+}
+
+const { entries, cases } = readInput(new URL('./days.json', import.meta.url))
 const [mode = 'clean', file, ...extra] = process.argv.slice(2)
 if (!['clean', 'writer', 'reader', 'baseline', 'replay'].includes(mode) ||
-    (mode === 'replay') !== Boolean(file) || extra.length) {
-  throw Error('Use clean | writer | reader | baseline | replay <observations.json>')
+    (mode === 'replay' ? !file : file !== undefined) || extra.length) {
+  inputError('Use clean | writer | reader | baseline | replay <observations.json>')
 }
-const observed = file && JSON.parse(readFileSync(file))
+const observed = file && readInput(file)
 
 function write(version, range) {
   const cutoff = range.through

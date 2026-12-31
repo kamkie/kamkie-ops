@@ -17,3 +17,7 @@ test('preview, reversible application and failed verification with the same coun
   assert.match(run(0, 'apply'), /after B,C\r?\nverified\r?\nrestored A,B,C/)
   assert.match(run(1, 'fail'), /after B,C\r?\nverification failed\r?\nrestored A,B,C/)
 })
+
+test('distinguishes invocation errors from findings', () => {
+  assert.match(run(2, 'typo'), /Use /)
+})

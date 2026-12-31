@@ -1,12 +1,25 @@
 import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 
+function inputError(message) {
+  console.error(message)
+  process.exit(2)
+}
+
+function readInput(source) {
+  try {
+    return JSON.parse(readFileSync(source, 'utf8'))
+  } catch (error) {
+    inputError(error instanceof SyntaxError ? 'Invalid JSON input' : 'Cannot read input (' + error.code + ')')
+  }
+}
+
 const [mode = 'preview', ...extra] = process.argv.slice(2)
 if (!['preview', 'apply', 'fail'].includes(mode) || extra.length) {
-  throw Error('Use preview | apply | fail')
+  inputError('Use preview | apply | fail')
 }
-const snapshot = readFileSync(new URL('./rows.json', import.meta.url))
-const baseline = JSON.parse(snapshot)
+const baseline = readInput(new URL('./rows.json', import.meta.url))
+const snapshot = JSON.stringify(baseline)
 let rows = structuredClone(baseline)
 const selected = rows.filter(row => row.state === 'expired' && !row.held)
 const ids = items => items.map(row => row.id)

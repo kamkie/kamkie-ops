@@ -19,3 +19,9 @@ test('filters lookalikes and handles out of order rows', () => {
   })
   assert.match(run(1, 'sample', 'missing'), /no observations/)
 })
+
+test('distinguishes invocation errors from findings', () => {
+  assert.match(run(2, 'missing-owner'), /Use /)
+  assert.match(run(2, 'sample', 'batch', path('missing.json')), /Cannot read input/)
+  assert.match(run(2, 'sample', 'batch', path('README.md')), /Invalid JSON/)
+})

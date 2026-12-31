@@ -22,3 +22,7 @@ test('distinguishes lost validator, stale response and stale consumer', () => {
   assert.match(run(1, 'stale-tag'), /changed status/)
   assert.match(run(1, 'stale-view'), /changed displayed title/)
 })
+
+test('distinguishes invocation errors from findings', () => {
+  assert.match(run(2, 'typo'), /Use /)
+})

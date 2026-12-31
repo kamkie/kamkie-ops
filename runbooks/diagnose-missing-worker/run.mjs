@@ -1,8 +1,21 @@
 import { readFileSync } from 'node:fs'
 
+function inputError(message) {
+  console.error(message)
+  process.exit(2)
+}
+
+function readInput(source) {
+  try {
+    return JSON.parse(readFileSync(source, 'utf8'))
+  } catch (error) {
+    inputError(error instanceof SyntaxError ? 'Invalid JSON input' : 'Cannot read input (' + error.code + ')')
+  }
+}
+
 const [environment = 'test', file, ...extra] = process.argv.slice(2)
-if (extra.length) throw Error('Use <environment> [runtime.json]')
-const { expected, bindings, observations } = JSON.parse(readFileSync(file ?? new URL('./runtime.json', import.meta.url)))
+if (extra.length || !environment.trim()) inputError('Use <environment> [runtime.json]')
+const { expected, bindings, observations } = readInput(file ?? new URL('./runtime.json', import.meta.url))
 const count = expected?.[environment]
 const target = bindings?.[environment]
 function diagnose() {
