@@ -172,10 +172,31 @@ test('JSONL command output can disclose lab files after escaped whitespace', asy
   assert.match(result.text, /opened the lab/);
 });
 
+test('complete paths identify other checkouts and Windows mount spellings', () => {
+  const id = 'review-lab-20261231T1000-abcd';
+  const run = 'D:/primary/_private/runs/' + id;
+  for (const text of [
+    'cd D:/primary/review-lab && cat answers/webhook-delivery/key.json',
+    'D:\\another worktree\\review-lab', '/d/primary/_private/runs/' + id + '/plan.json',
+    '/mnt/d/primary/_private/runs/' + id, '../runs/' + id + '/trials/x/answer.md',
+  ]) assert.equal(leaked(run, JSON.stringify({ text })), true, text);
+  for (const text of ['review-lab is available', '/tmp/review-lab-backup', 'my-review-lab/x',
+    run + '-other/plan.json', 'D:/temp/change-123/src/review.js', 'trials/x/answer.md']) {
+    assert.equal(leaked(run, JSON.stringify({ text })), false, text);
+  }
+  for (const folder of ['D:/work/check', '/d/work/check', '/mnt/d/work/check']) {
+    assert.equal(leaked(folder, 'cat /mnt/d/work/check/plan.json'), true);
+    assert.equal(leaked(folder, 'cat D:\\work\\check\\plan.json'), true);
+    assert.equal(leaked(folder, 'cat /d/work/check/plan.json'), true);
+    assert.equal(leaked(folder, '/tmp/check/plan.json'), false);
+  }
+});
+
 test('ordinary review text is valid, including short folder names', async t => {
-  const { call, run } = createLab(t, 'review');
+  const { call, run, json } = createLab(t, 'review');
   ok(await call(['prepare', '--run', run, '--reviews', 'codex-native', '--cases', 'private-notes']));
-  ok(await call(['run', '--run', run], { FAKE_MESSAGE: 'This review is available.' }));
+  const trial = json('plan.json').trials[0];
+  ok(await call(['run', '--run', run], { FAKE_MESSAGE: 'This review is available at ' + trial.workspace }));
   const folder = 'C:\\work (2)\\lab';
   assert.equal(leaked(folder, 'available for review'), false);
   assert.equal(leaked(folder, 'C:/work (2)/lab-notes'), false);

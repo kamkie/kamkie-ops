@@ -89,7 +89,7 @@ To automate a client, add it to [variants.json](variants.json). `{answer}` is th
 - **Same settings.** Personal client settings are off by default, so other people can repeat the run. To test your daily setup, remove `--ignore-user-config` or `--safe-mode` in `variants.json`. Pass `--codex-model` and `--claude-model` to pin a model.
 - **Built-in means built-in.** `codex exec review --base` does not accept extra instructions. The focused version uses the same reviewer and names the range in [its prompt](prompts/focused.md). That reviewer keeps its own answer format.
 - **Read only.** Codex uses its read-only sandbox. Claude can read, use Git and run the checks. A review that edits the repository is rejected.
-- **Hidden answers.** The reviewer's repository never mentions the lab. A run fails if its output does. This does not stop a determined reader on the same machine. For a stricter test, copy the prepared repository to a container or another computer.
+- **Hidden answers.** The runner checks the event stream and final answer for paths into the lab or current run. References to the temporary review workspace are normal. A client that echoes its full answer destination under the run folder can trigger the check without opening a file. Inspect `events.jsonl` before retrying. This check can miss access that leaves no path in the output. For stronger isolation, copy the prepared repository to a container or another computer.
 
 On Windows, a blocked Codex sandbox can exit successfully with an answer such as "could not inspect the changes". `run` prints how many commands were refused. Read those answers before you score them.
 

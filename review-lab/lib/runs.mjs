@@ -108,16 +108,26 @@ function* eventText(text) {
   }
 }
 
+function runPattern(runDir) {
+  const path = runDir.replace(/[\\/]+/g, '/').replace(/\/$/, '');
+  const drive = /^(?:([a-z]):|\/(?:mnt\/)?([a-z]))(\/.*)$/i.exec(path);
+  const spellings = [path];
+  if (drive) {
+    const letter = drive[1] ?? drive[2];
+    spellings.push(letter + ':' + drive[3], '/' + letter + drive[3], '/mnt/' + letter + drive[3]);
+  }
+  const suffix = path.match(/\/runs\/[^/]+$/)?.[0];
+  if (suffix) spellings.push(suffix);
+  const escaped = spellings.map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return new RegExp('(?:' + escaped.join('|') + ')(?=$|[^\\w.-])', drive || process.platform === 'win32' ? 'i' : '');
+}
+
 // A reviewer that opened the lab or this run could have seen an answer.
 export function leaked(runDir, text) {
-  const normalize = value => value.replace(/[\\/]+/g, '/');
-  const paths = [runDir, labRoot].map(folder => {
-    const literal = normalize(folder).replace(/\/$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(literal + '(?=$|[^\\w.-])', process.platform === 'win32' ? 'i' : '');
-  });
+  const run = runPattern(runDir);
   for (const value of eventText(text)) {
-    const output = normalize(value);
-    if (/(?:^|[^\w.-])review-lab\//i.test(output) || paths.some(pattern => pattern.test(output))) return true;
+    const output = value.replace(/[\\/]+/g, '/');
+    if (/(?:^|[^\w.-])review-lab\/|\/review-lab(?=$|[^\w.-])/i.test(output) || run.test(output)) return true;
   }
   return false;
 }
