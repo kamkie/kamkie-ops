@@ -38,9 +38,9 @@ export function kit(items, chosen, snapshots, selectionText) {
   }
 
   append('selection.json', encoder.encode(selectionText))
-  for (const item of items) {
-    if (!chosen.has(item.id)) continue
-    for (const path of item.files) append(path, Uint8Array.from(atob(snapshots[path]), c => c.charCodeAt(0)))
+  const files = items.filter(item => chosen.has(item.id)).flatMap(item => item.files)
+  for (const path of new Set(files)) {
+    append(path, Uint8Array.from(atob(snapshots[path]), c => c.charCodeAt(0)))
   }
   const end = new DataView(new ArrayBuffer(22))
   end.setUint32(0, 0x06054b50, true)

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { resolveCommand } from '../command.mjs'
 
 export class UsageError extends Error {}
 
@@ -68,7 +69,16 @@ export function execute(argv, { cwd, input = '', timeoutMs = 60_000, env } = {})
     let timedOut = false
     let settled = false
     const windows = process.platform === 'win32'
-    const child = spawn(argv[0], argv.slice(1), { cwd, env: { ...process.env, ...env }, windowsHide: true, detached: !windows })
+    const environment = { ...process.env, ...env }
+    if (windows && env?.Path !== undefined) environment.PATH = env.Path
+    let child
+    try {
+      const [program, ...prefix] = resolveCommand(argv[0], environment, cwd)
+      child = spawn(program, [...prefix, ...argv.slice(1)], { cwd, env: environment, windowsHide: true, detached: !windows })
+    } catch (error) {
+      resolve({ code: null, stdout, stderr, timedOut, error: error.message, ms: Number(process.hrtime.bigint() - started) / 1e6 })
+      return
+    }
     // Stop the whole tree. A surviving grandchild would keep working and hold the output open.
     const stop = () => {
       if (!child.pid) return

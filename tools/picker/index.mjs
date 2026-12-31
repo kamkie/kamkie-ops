@@ -80,12 +80,10 @@ function main() {
     if (!picked.length) throw Error('Select at least one item to copy')
     const target = resolve(args.copy)
     mkdirSync(target)
-    for (const { files } of picked) {
-      for (const file of files) {
-        const to = join(target, file)
-        mkdirSync(dirname(to), { recursive: true })
-        copyFileSync(join(root, file), to, constants.COPYFILE_EXCL)
-      }
+    for (const file of new Set(picked.flatMap(item => item.files))) {
+      const to = join(target, file)
+      mkdirSync(dirname(to), { recursive: true })
+      copyFileSync(join(root, file), to, constants.COPYFILE_EXCL)
     }
     console.log('Copied', picked.length, 'options to', target, '· Check references and run commands from the original checkout.')
   }

@@ -1,24 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { delimiter, dirname, extname, join, resolve } from 'node:path';
-
-// npm installs CLIs on Windows as .cmd files, which Node cannot start without a shell.
-// Read the JavaScript entry point from the shim so arguments never pass through cmd.exe.
-export function resolveCommand(name, env = process.env, platform = process.platform) {
-  if (name === 'node') return [process.execPath];
-  if (platform !== 'win32' || extname(name)) return [name];
-  const path = env.Path ?? env.PATH ?? '';
-  for (const folder of path.split(delimiter).filter(Boolean)) {
-    const executable = join(folder, `${name}.exe`);
-    if (existsSync(executable)) return [executable];
-    const shim = join(folder, `${name}.cmd`);
-    if (existsSync(shim)) {
-      const script = /"%(?:~dp0|dp0%)\\([^"]+\.[cm]?js)"/.exec(readFileSync(shim, 'utf8'))?.[1];
-      if (script) return [process.execPath, resolve(dirname(shim), script)];
-    }
-  }
-  return [name];
-}
+import { resolveCommand } from '../../tools/command.mjs';
 
 function stop(child) {
   if (process.platform === 'win32') {
@@ -29,7 +10,7 @@ function stop(child) {
 }
 
 export function run(argv, { cwd, input = '', timeoutMs = 60000, env = process.env } = {}) {
-  const [command, ...prefix] = resolveCommand(argv[0], env);
+  const [command, ...prefix] = resolveCommand(argv[0], env, cwd);
   const started = performance.now();
   return new Promise((done) => {
     const child = spawn(command, [...prefix, ...argv.slice(1)], {

@@ -11,6 +11,24 @@ import { attempt, decide, progress, recover, start, status } from '../tools/impr
 const examples = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../examples/improve')
 const read = (file) => JSON.parse(readFileSync(path.join(examples, file), 'utf8'))
 
+test('Windows npm and generated shims pass literal arguments to Node', { skip: process.platform !== 'win32' }, async t => {
+  const cwd = mkdtempSync(path.join(os.tmpdir(), 'npm shims '))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  const env = { PATH: cwd }
+  writeFileSync(path.join(cwd, 'cli.cjs'), 'console.log(JSON.stringify(process.argv.slice(2)))')
+  writeFileSync(path.join(cwd, 'client.cmd'), '"%_prog%" "%dp0%\\cli.cjs" %*')
+  for (const name of ['npm', 'npx']) {
+    writeFileSync(path.join(cwd, name + '.cmd'), 'SET "NPM_PREFIX_JS=%~dp0\\prefix.js"\r\nSET "' +
+      name.toUpperCase() + '_CLI_JS=%~dp0\\cli.cjs"\r\n"%NODE_EXE%" "%NPM_CLI_JS%" %*')
+  }
+  const args = ['text with spaces', '&', '%PATH%', '-']
+  for (const name of ['npm', 'npx', 'client', 'client.cmd', '.\\client.cmd']) {
+    const result = await execute([name, ...args], { cwd, env })
+    assert.equal(result.code, 0, result.error || result.stderr)
+    assert.deepEqual(JSON.parse(result.stdout), args)
+  }
+})
+
 test('rank-sum values match known exact results', () => {
   assert.ok(Math.abs(rankSumP([1, 2, 3, 4, 5], [6, 7, 8, 9, 10]) - 2 / 252) < 1e-12)
   assert.equal(rankSumP([5, 5, 5], [5, 5, 5]), 1)

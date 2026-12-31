@@ -22,6 +22,8 @@ function fixture(t) {
   write('skills/proof/żółć.bin', Buffer.from([0, 255, 254, 13, 10]))
   write('apps/a/_private/context.md', 'personal')
   write('review-lab/lab.mjs', 'console.log("checked")')
+  write('tools/command.mjs', 'export const shared = true')
+  write('tools/improve/lib.mjs', 'import "../command.mjs"')
   write('review-lab/README.md', '# Review lab')
   write('tools/skill-names.mjs', 'console.log("quiz")')
   write('runbooks/check-example/README.md', '# Example')
@@ -98,6 +100,20 @@ test('pruning removes missing files and lets a saved selection drop stale IDs', 
   assert.ok(!existsSync(join(cwd, 'new.json')))
   run('--load', 'old.json', '--drop', 'runbooks/check-example', '--drop', 'templates/project.md', '--copy', 'kept')
   assert.equal(read('kept/skills/proof/SKILL.md'), read('skills/proof/SKILL.md'))
+})
+
+test('both command runners carry their shared module once in copies and ZIPs', async t => {
+  const { run, read } = fixture(t)
+  for (const id of ['review-lab', 'tools/improve']) {
+    run('--preset', 'none', '--add', id, '--copy', id.split('/').at(-1) + '-kit')
+    assert.equal(read(id.split('/').at(-1) + '-kit/tools/command.mjs'), read('tools/command.mjs'))
+  }
+  run('--preset', 'all', '--copy', 'full')
+  const page = read(run('--preset', 'none', '--add', 'review-lab', '--add', 'tools/improve'))
+  const { items, selection, snapshots } = JSON.parse(page.match(/snapshots\} = (.+)/)[1])
+  const zip = Buffer.from(await kit(items, new Set(selection.items), snapshots, '{}').arrayBuffer())
+  // One local entry and one central directory entry.
+  assert.equal(zip.toString('latin1').split('tools/command.mjs').length - 1, 2)
 })
 
 test('offline ZIP preserves UTF-8 paths, selected bytes and a reusable manifest', async t => {
