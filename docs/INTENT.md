@@ -20,6 +20,7 @@ Both routes should end with the same useful answer. A reviewer can see the affec
 3. **Connect intent to evidence.** A small fix can be explained with a failing example and a regression check. A change across several projects can carry the same example through review, rollout and verification.
 4. **Support different ways of working.** A person, one agent or several agents can use the same engineering guidance. Each project defines which reviews count and what qualifies a change for delivery.
 5. **Let other teams adapt the work.** A team can adopt a guide, skill or tool in its own engineering home, supply its own defaults and maintain it independently.
+6. **Keep workflows compatible across operating systems.** Someone moving between Windows, Linux and macOS should be able to follow the same example and get the same outcome. Start by testing on native Windows and Linux under WSL. Check paths, worktrees, line endings and shell differences with real files. Record which environments were exercised and where a platform needs its own steps.
 
 ## Non-goals
 

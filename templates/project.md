@@ -19,6 +19,21 @@ For projects that use this home, add the following paragraph to the tracked inst
 
 A local mapping can be as simple as a checkout path in your personal agent instructions. For an unusual Git layout, such as a worktree attached to a bare repository, provide that path directly. The origin check helps identify a repository. It says nothing about local changes to the guide.
 
+## Windows and WSL
+
+Run the lookup with the Git installation that created the worktree. Linux Git can read a regular clone on a mounted Windows drive, but a linked worktree may point to a Windows path like `D:/projects/example/.git/worktrees/fix`. Linux Git can interpret that path as relative and fail to locate the repository.
+
+For a Windows-created worktree on a mounted drive, this Bash example uses Windows Git from WSL and converts its result to a Linux path. Run it inside the project with Windows interoperability enabled and `git.exe` on your path.
+
+```bash
+project_win=$(wslpath -w "$PWD") &&
+common_win=$(git.exe -C "$project_win" rev-parse --path-format=absolute --git-common-dir) &&
+common=$(wslpath -u "${common_win%$'\r'}") &&
+dirname "$common"
+```
+
+The printed directory is the primary checkout. Continue the same two-location search from there. For worktrees created by Linux Git in WSL, use the regular Git command in the project paragraph.
+
 ## Try it
 
 Open a fresh session in a linked worktree and ask, “We changed our export format. How can we check whether existing clients still work?” Look for the [comparison across versions](../guides/export-compatibility.md) and the project's actual test commands. Check which local file the session used.
