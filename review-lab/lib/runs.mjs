@@ -91,16 +91,35 @@ export async function prepare({ runDir, variants, cases, repeat = 1, effort = 'm
   return { runDir: target, plan };
 }
 
+// Check raw client output as well as decoded strings in nested JSONL events.
+function* eventText(text) {
+  for (const line of text.split('\n')) {
+    yield line;
+    if (!/^\s*[{"\[]/.test(line)) continue;
+    const pending = [];
+    try { pending.push(JSON.parse(line)); } catch { continue; }
+    while (pending.length) {
+      const value = pending.pop();
+      if (typeof value === 'string') yield value;
+      else if (value && typeof value === 'object') {
+        for (const item of Object.values(value)) pending.push(item);
+      }
+    }
+  }
+}
+
 // A reviewer that opened the lab or this run could have seen an answer.
 export function leaked(runDir, text) {
-  // Event streams contain both raw and JSON-escaped paths.
   const normalize = value => value.replace(/[\\/]+/g, '/');
-  const output = normalize(text);
-  if (/(?:^|[^\w.-])review-lab\//i.test(output)) return true;
-  return [runDir, labRoot].some(folder => {
+  const paths = [runDir, labRoot].map(folder => {
     const literal = normalize(folder).replace(/\/$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(literal + '(?=$|[^\\w.-])', process.platform === 'win32' ? 'i' : '').test(output);
+    return new RegExp(literal + '(?=$|[^\\w.-])', process.platform === 'win32' ? 'i' : '');
   });
+  for (const value of eventText(text)) {
+    const output = normalize(value);
+    if (/(?:^|[^\w.-])review-lab\//i.test(output) || paths.some(pattern => pattern.test(output))) return true;
+  }
+  return false;
 }
 
 function reviewerEnv(workspace) {

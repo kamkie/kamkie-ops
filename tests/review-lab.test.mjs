@@ -158,6 +158,20 @@ test('compares reviews without naming them to the judge', async (t) => {
   assert.match(ok(await call(['score', '--run', run])), /claude-focused missed webhook-delivery\/retries-stop \(2 times\)/);
 });
 
+test('JSONL command output can disclose lab files after escaped whitespace', async t => {
+  for (const separator of ['\n', '\r', '\t', '\r\n']) {
+    const text = 'docs/options/x.md' + separator + 'review-lab/answers/x';
+    const event = JSON.stringify({ result: [null, { command: { text } }] });
+    assert.equal(leaked('/runs/id', 'log\n' + event + '\n{}'), true, event);
+    assert.equal(leaked('/runs/id', text), true);
+  }
+  const { call, run } = createLab(t);
+  ok(await call(['prepare', '--run', run, '--reviews', 'codex-native', '--cases', 'private-notes']));
+  const result = await call(['run', '--run', run], { FAKE_MESSAGE: 'listed\nreview-lab/answers/x' });
+  assert.equal(result.status, 1);
+  assert.match(result.text, /opened the lab/);
+});
+
 test('ordinary review text is valid, including short folder names', async t => {
   const { call, run } = createLab(t, 'review');
   ok(await call(['prepare', '--run', run, '--reviews', 'codex-native', '--cases', 'private-notes']));
