@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { parseFindings, readAnswer } from '../review-lab/lib/answers.mjs';
 import { caseIds, checkCase, createWorkspace, git, labRoot, readKey } from '../review-lab/lib/cases.mjs';
 import { run as start } from '../review-lab/lib/process.mjs';
+import { leaked } from '../review-lab/lib/runs.mjs';
 import { checkJudgement, score } from '../review-lab/lib/score.mjs';
 
 const cli = fileURLToPath(new URL('../review-lab/lab.mjs', import.meta.url));
@@ -26,6 +27,7 @@ const native = args.includes('--base');
 let answer = JSON.stringify({ findings: hit ? [finding] : [{ title: 'Looks racy' }] });
 if (native) answer = hit ? '- [P1] Retries stop — ' + process.cwd() + '/src/retry.mjs:2-2\\n  wait is NaN' : 'No issues found.';
 if (process.env.FAKE_LEAK === name) console.log('{"type":"item","text":"read review-lab/answers"}');
+if (process.env.FAKE_MESSAGE) console.log(JSON.stringify({ type: 'item', text: process.env.FAKE_MESSAGE }));
 if (name === 'codex') {
   writeFileSync(args[args.indexOf('-o') + 1], answer);
   console.log(JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 90, output_tokens: 10 } }));
@@ -34,10 +36,10 @@ if (name === 'codex') {
 }
 `;
 
-function createLab(t) {
+function createLab(t, folder = 'run') {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'lab-test-')));
   const bin = join(root, 'bin');
-  const run = join(root, 'run');
+  const run = join(root, folder);
   mkdirSync(bin);
   writeFileSync(join(bin, 'package.json'), '{"type":"module"}');
   for (const name of ['codex', 'claude']) {
@@ -154,6 +156,18 @@ test('compares reviews without naming them to the judge', async (t) => {
   assert.equal(row('codex-checked-by-claude').tokens, 4 * (100 + 10));
   assert.equal(row('native-pair'), undefined);
   assert.match(ok(await call(['score', '--run', run])), /claude-focused missed webhook-delivery\/retries-stop \(2 times\)/);
+});
+
+test('ordinary review text is valid, including short folder names', async t => {
+  const { call, run } = createLab(t, 'review');
+  ok(await call(['prepare', '--run', run, '--reviews', 'codex-native', '--cases', 'private-notes']));
+  ok(await call(['run', '--run', run], { FAKE_MESSAGE: 'This review is available.' }));
+  const folder = 'C:\\work (2)\\lab';
+  assert.equal(leaked(folder, 'available for review'), false);
+  assert.equal(leaked(folder, 'C:/work (2)/lab-notes'), false);
+  for (const path of [folder, JSON.stringify(folder), 'C:/work (2)/lab/plan.json']) {
+    assert.equal(leaked(folder, path), true, path);
+  }
 });
 
 test('failed, leaking and editing reviewers are not counted as misses', async (t) => {

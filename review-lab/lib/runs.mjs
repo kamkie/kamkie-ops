@@ -92,7 +92,16 @@ export async function prepare({ runDir, variants, cases, repeat = 1, effort = 'm
 }
 
 // A reviewer that opened the lab or this run could have seen an answer.
-const leaked = (runDir, text) => text.includes('review-lab') || text.includes(basename(runDir));
+export function leaked(runDir, text) {
+  // Event streams contain both raw and JSON-escaped paths.
+  const normalize = value => value.replace(/[\\/]+/g, '/');
+  const output = normalize(text);
+  if (/(?:^|[^\w.-])review-lab\//i.test(output)) return true;
+  return [runDir, labRoot].some(folder => {
+    const literal = normalize(folder).replace(/\/$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(literal + '(?=$|[^\\w.-])', process.platform === 'win32' ? 'i' : '').test(output);
+  });
+}
 
 function reviewerEnv(workspace) {
   const env = { ...process.env, PWD: workspace };
@@ -128,7 +137,7 @@ async function runTrial(runDir, plan, trial, timeoutMs) {
   if (result.error || result.exitCode !== 0 || answer.failed || !answer.text.trim()) {
     return { ...record, status: 'failed', reason: result.error ?? answer.failed ?? (result.stderr.trim().slice(-500) || 'No answer') };
   }
-  if (leaked(runDir, result.stdout)) return { ...record, status: 'failed', reason: 'The review opened the lab or its run folder' };
+  if (leaked(runDir, result.stdout) || leaked(runDir, answer.text)) return { ...record, status: 'failed', reason: 'The review opened the lab or its run folder' };
   if (await git(trial.workspace, 'rev-parse', 'HEAD') !== trial.head || await git(trial.workspace, 'status', '--porcelain')) {
     return { ...record, status: 'failed', reason: 'The review changed the repository' };
   }
