@@ -1,0 +1,8 @@
+# Local experiments and personal working notes
+/.tmp/
+/_private/
+
+# Local environment settings
+.env
+.env.*
+!.env.example

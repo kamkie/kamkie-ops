@@ -8,9 +8,9 @@ Start in the project when you know where the work belongs. Start here when a cha
 
 A contributor asks, “I fixed the export. How do I show that older clients still work?”
 
-The project identifies the oldest supported reader. A shared guide can explain how to test the compatibility claim. Together they turn “the tests passed” into evidence a reviewer can check, such as “the previous reader opened a new export and preserved the dates.”
+The project identifies the oldest supported reader. The [compatibility guide](guides/export-compatibility.md) shows how to compare it with the current one. Together they turn “the tests passed” into evidence a reviewer can check, such as “the previous reader opened a new export and preserved the dates.”
 
-[Read the project intent, goals and non-goals](docs/INTENT.md)
+[Find a project or guide](CATALOG.md) · [Connect a project](templates/project.md) · [Read the project intent, goals and non-goals](docs/INTENT.md) · [What to keep private](PRIVACY.md)
 
 ## Status
 
