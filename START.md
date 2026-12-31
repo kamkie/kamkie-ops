@@ -56,3 +56,5 @@ Keep edits you want to reuse. Then remove the trial copies you created in `local
 ## Check a contribution
 
 Run `npm test` or `node tools/verify.mjs` from the root. Both run the tracked tests, including local Markdown link checks. Stage new files first so Git can see them. Follow the [privacy checklist](PRIVACY.md) before sharing examples or results.
+
+Checks run locally by default. To run the same suite on multiple operating systems in your fork, use the [optional GitHub Actions recipe](recipes/delivery/README.md#verify-this-home).

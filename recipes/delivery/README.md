@@ -18,6 +18,10 @@ both matrix results and the rendered description on a trial change. If the
 check becomes required, update branch rules when retiring it. Revert the
 template changes to remove them.
 
+## Verify this home
+
+The [home verification workflow](verify-home.yml.example) is an inactive example. Copy it to `.github/workflows/verify.yml` in a fork of this home to run `npm test` on Windows, Linux and macOS with Node 20 and 24. It runs on pull requests and pushes to main. Check all six combinations on a trial change. To remove it, revert the copy.
+
 ## Choose a rollout
 
 The [probe](probe.mjs) expects two read-only routes, `/v1/export` and
