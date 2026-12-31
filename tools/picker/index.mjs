@@ -3,13 +3,19 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { discover, presets } from './catalog.mjs'
+import { kit } from './kit.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const usage = 'node tools/picker/index.mjs [--list] [--search TEXT] [--preset NAME | --load FILE] [--add PATH] [--drop PATH] [--save FILE] [--copy NEW_DIR]'
 
 function page(data) {
   const template = readFileSync(new URL('page.html', import.meta.url), 'utf8')
-  return template.replace('/*DATA*/', () => JSON.stringify(data).replaceAll('<', '\\u003c'))
+  const snapshots = {}
+  for (const { files } of data.items) {
+    for (const file of files) snapshots[file] = readFileSync(join(root, file), 'base64')
+  }
+  return template.replace('/*KIT*/', () => kit.toString())
+    .replace('/*DATA*/', () => JSON.stringify({ ...data, snapshots }).replaceAll('<', '\\u003c'))
 }
 
 function generate(data) {
@@ -17,10 +23,11 @@ function generate(data) {
   const stat = lstatSync(dir, { throwIfNoEntry: false })
   if (!stat) mkdirSync(dir)
   else if (!stat.isDirectory() || stat.isSymbolicLink()) throw Error('Expected a local .tmp directory')
+  const html = page(data)
   for (let n = 1; ; n++) {
     const target = join(dir, n === 1 ? 'picker.html' : 'picker-' + n + '.html')
     try {
-      writeFileSync(target, page(data), { flag: 'wx' })
+      writeFileSync(target, html, { flag: 'wx' })
       console.log(relative(process.cwd(), target))
       return
     } catch (e) {
@@ -49,11 +56,12 @@ function main() {
     initial = data.items
   }
   const ids = new Set(choices.all)
-  for (const id of [...initial, ...args.add, ...args.drop]) {
-    if (!ids.has(id)) throw Error('Unknown option: ' + JSON.stringify(id))
-  }
   const selected = new Set([...initial, ...args.add])
   for (const id of args.drop) selected.delete(id)
+  const missing = [...selected].filter(id => !ids.has(id))
+  if (missing.length) {
+    throw Error('Unknown options: ' + JSON.stringify(missing) + '. Use --drop PATH for each removed option.')
+  }
   const picked = items.filter(i => selected.has(i.id))
   const selection = { version: 1, items: picked.map(i => i.id) }
   const search = args.search || ''

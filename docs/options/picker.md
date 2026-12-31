@@ -8,6 +8,8 @@ node tools/picker/index.mjs
 
 Open the printed HTML path in a browser. The first page is `.tmp/picker.html`. Later runs create numbered pages. Each works offline, including search and side-by-side previews.
 
+Choose **Download kit** to get a ZIP containing the selected files in their original directories and a reusable `selection.json` at the root. Unzip it into an empty folder to edit the files. The kit reflects the moment the page was generated.
+
 ## Pick a starting point
 
 The starter selection follows an export problem from the project guide to the check. **Selected** shows just these items. Switch it off to browse everything. Pick a preset to replace the selection, then add or remove individual options.
@@ -33,7 +35,9 @@ Use a new filename and an existing parent directory for each output. Generating 
 
 ## Customize and remove
 
-The [catalog reader](../../tools/picker/catalog.mjs) discovers Git-tracked paths, including staged additions, and reads current working files. The page embeds the entry text, including local edits. Keep personal notes in ignored locations. Refresh after changing the checkout. Unknown selection paths fail before copying.
+When you delete or rename files, the next page skips missing paths. Stage new paths to include them. If a saved selection names removed options, the command lists them together. Repeat `--drop PATH` for each one while loading the selection.
+
+The [catalog reader](../../tools/picker/catalog.mjs) discovers Git-tracked paths, including staged additions, and reads current working files. The page embeds all selectable files, including local edits. Keep personal notes in ignored locations. Generate a new page after changing the checkout. Unknown selection paths fail before copying.
 
 A directory choice includes its tracked supporting files, excluding hidden paths, `local` and `_private`. A document choice copies one file. References to other folders can still point outside your selection. For a self-contained client project, use the [profile exporter](profiles.md).
 

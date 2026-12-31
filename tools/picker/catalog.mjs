@@ -33,32 +33,38 @@ function summary(body) {
 export function discover(root) {
   const paths = execFileSync('git', ['ls-files', '-z', '--cached'], { cwd: root, encoding: 'utf8' })
   const groups = new Map()
-  for (const file of paths.split('\0')) {
-    if (!file || file.split('/').some(s => !s || s.startsWith('.') || s === '_private' || s === 'local')) continue
+  files: for (const file of new Set(paths.split('\0'))) {
+    if (!file || /[\\:]/.test(file) || file.split('/').some(s => !s || s.startsWith('.') || /^(local|_private)$/i.test(s))) continue
     const classification = classify(file)
     if (!classification) continue
     const [id, kind, entry] = classification
     let path = root
     for (const part of file.split('/')) {
       path = join(path, part)
-      const stat = lstatSync(path)
+      const stat = lstatSync(path, { throwIfNoEntry: false })
+      if (!stat || (stat.isFile() && path !== join(root, file))) continue files
       if (stat.isSymbolicLink() || !(stat.isFile() || stat.isDirectory())) throw Error('Unsupported path: ' + file)
     }
     if (!lstatSync(path).isFile()) continue
     if (!groups.has(id)) groups.set(id, { id, kind, entry, files: [] })
     groups.get(id).files.push(file)
   }
-  return [...groups.values()].map(item => {
+  return [...groups.values()].filter(item =>
+    !['Skill', 'Runbook'].includes(item.kind) || item.files.includes(item.entry)
+  ).map(item => {
     const { id, files, kind } = item
     if (!files.includes(item.entry)) item.entry = files.find(f => f.endsWith('.md')) || files[0]
     const body = item.entry.endsWith('.md') ? readFileSync(join(root, item.entry), 'utf8').trim() : ''
     const verdict = kind === 'Practice' ? body.match(/^verdict: (keep|adapt|reject|defer)$/m)?.[1] : undefined
     const title = (verdict && body.match(/^title: (.+)$/m)?.[1]) || body.match(/^#{1,2}\s+(.+)$/m)?.[1] || id.split('/').at(-1).replace(/-/g, ' ')
-    if (verdict === 'reject') item.kind = 'Rejected'
+    if (verdict === 'reject') {
+      item.kind = 'Rejected'
+      item.alternative = body.match(/^do: (.+)$/m)?.[1]
+    }
     const run = kind === 'Runbook' && files.includes(id + '/run.mjs') && /^[\w/-]+$/.test(id)
     const command = run ? 'node ' + id + '/run.mjs'
-      : id === 'tools/profiles' ? 'node tools/profiles/index.mjs preview --profile project --client manual'
-      : id === 'templates/project-starter' ? 'node --test templates/project-starter/report.test.mjs'
+      : files.includes('tools/profiles/index.mjs') ? 'node tools/profiles/index.mjs preview --profile project --client manual'
+      : files.includes('templates/project-starter/report.test.mjs') ? 'node --test templates/project-starter/report.test.mjs'
       : id === 'tools/picker' ? 'node tools/picker/index.mjs' : ''
     return { ...item, title, verdict, description: summary(body) || files.slice(0, 3).join(' · '), command, body }
   })

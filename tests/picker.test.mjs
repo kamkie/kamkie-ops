@@ -5,6 +5,7 @@ import { cpSync, mkdtempSync, mkdirSync, existsSync, readFileSync, rmSync, write
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { Script } from 'node:vm'
+import { kit } from '../tools/picker/kit.mjs'
 
 function fixture(t) {
   const cwd = mkdtempSync(join(tmpdir(), 'picker-'))
@@ -18,11 +19,12 @@ function fixture(t) {
   cpSync(new URL('../tools/picker', import.meta.url), join(cwd, 'tools/picker'), { recursive: true })
   write('skills/proof/SKILL.md', '# Proof\n\nTry </script><script>void 0</script>')
   write('skills/proof/_private/context.md', 'personal')
+  write('skills/proof/żółć.bin', Buffer.from([0, 255, 254, 13, 10]))
   write('apps/a/_private/context.md', 'personal')
   write('runbooks/check-example/README.md', '# Example')
   write('runbooks/check-example/run.mjs', 'console.log(42)')
   write('templates/project.md', '# Starter')
-  write('practices/cards/agents/guess.md', '---\ntitle: Guess the answer\nverdict: reject\nwhy: Needs evidence\n---\n## Why it is tempting')
+  write('practices/cards/agents/guess.md', '---\ntitle: Guess the answer\nverdict: reject\nwhy: Needs evidence\ndo: Read the evidence\n---\n## Why it is tempting')
   write('practices/REJECTED.md', '# Rejected ideas')
   execFileSync('git', ['init', '-q'], options)
   execFileSync('git', ['add', '.'], options)
@@ -36,6 +38,7 @@ test('standalone page embeds tracked options as text and leaves previous output 
   const first = run()
   const page = read(first)
   assert.match(page, /node runbooks\/check-example\/run.mjs/)
+  assert.match(page, /"alternative":"Read the evidence"/)
   assert.doesNotMatch(page, /personal|_private|notes\.md/)
   assert.equal(page.match(/<script>/g).length, 1)
   new Script(page.split('<script>')[1].split('</script>')[0])
@@ -69,4 +72,48 @@ test('unknown paths fail before copying', t => {
   write('input.json', JSON.stringify({ version: 1, items: ['../other'] }))
   assert.throws(() => run('--load', 'input.json', '--copy', 'kit'), /Unknown option/)
   assert.ok(!existsSync(join(cwd, 'kit')))
+})
+
+test('pruning removes missing files and lets a saved selection drop stale IDs', t => {
+  const { cwd, run, read } = fixture(t)
+  run('--preset', 'all', '--save', 'old.json')
+  rmSync(join(cwd, 'skills/proof/żółć.bin'))
+  rmSync(join(cwd, 'runbooks/check-example'), { recursive: true })
+  rmSync(join(cwd, 'templates/project.md'))
+  const page = read(run())
+  assert.doesNotMatch(page, /żółć\.bin|runbooks\/check-example|templates\/project\.md/)
+  assert.match(page, /skills\/proof\/SKILL.md/)
+  assert.throws(() => run('--load', 'old.json', '--save', 'new.json'),
+    /runbooks\/check-example.*templates\/project.md.*--drop/)
+  assert.ok(!existsSync(join(cwd, 'new.json')))
+  run('--load', 'old.json', '--drop', 'runbooks/check-example', '--drop', 'templates/project.md', '--copy', 'kept')
+  assert.equal(read('kept/skills/proof/SKILL.md'), read('skills/proof/SKILL.md'))
+})
+
+test('offline ZIP preserves UTF-8 paths, selected bytes and a reusable manifest', async t => {
+  const { cwd, run, read } = fixture(t)
+  const page = read(run('--preset', 'skill'))
+  const { items, selection, snapshots } = JSON.parse(page.match(/snapshots\} = (.+)/)[1])
+  const manifest = JSON.stringify(selection)
+  const zip = Buffer.from(await kit(items, new Set(selection.items), snapshots, manifest).arrayBuffer())
+  const end = zip.length - 22
+  assert.equal(zip.readUInt32LE(end), 0x06054b50)
+  assert.equal(zip.readUInt16LE(end + 10), 3)
+  let central = zip.readUInt32LE(end + 16)
+  const names = []
+  while (central < end) {
+    assert.equal(zip.readUInt32LE(central), 0x02014b50)
+    assert.equal(zip.readUInt16LE(central + 8), 0x800)
+    const length = zip.readUInt16LE(central + 28)
+    const path = zip.toString('utf8', central + 46, central + 46 + length)
+    const local = zip.readUInt32LE(central + 42)
+    const start = local + 30 + length
+    assert.equal(zip.readUInt32LE(local), 0x04034b50)
+    assert.equal(zip.toString('utf8', local + 30, start), path)
+    const expected = path === 'selection.json' ? Buffer.from(manifest) : readFileSync(join(cwd, path))
+    assert.deepEqual(zip.subarray(start, start + zip.readUInt32LE(central + 24)), expected)
+    names.push(path)
+    central += 46 + length
+  }
+  assert.deepEqual(names, ['selection.json', 'skills/proof/SKILL.md', 'skills/proof/żółć.bin'])
 })

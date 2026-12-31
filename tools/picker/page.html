@@ -44,7 +44,7 @@ pre{max-height:56vh;overflow:auto}
 <button id="only" aria-pressed="false">Selected</button>
 <button id="compare" disabled>Compare 0/2</button>
 </div>
-<small id="count" role="status"></small>
+<div class="row"><small id="count" role="status"></small><button id="rejected" hidden></button></div>
 <div id="cards"></div>
 </section>
 <aside>
@@ -52,9 +52,12 @@ pre{max-height:56vh;overflow:auto}
 <h2 id="total" aria-live="polite"></h2>
 <select id="preset" aria-label="Replace selection with preset"></select>
 <div id="picked"></div>
-<button class="primary" id="download">Download selection ↓</button>
+<button class="primary" id="kit">Download kit · ZIP ↓</button>
+<button id="download">Download selection · JSON ↓</button>
+<small id="notice" role="status"></small>
 <details>
-<summary>Make a working copy</summary>
+<summary>Reuse the selection</summary>
+<p>Unzip the kit to edit the files. To use the same choices with a newer checkout, use selection.json from the ZIP or the JSON download.</p>
 <p>Move the downloaded JSON to <strong>.tmp/selection.json</strong>. From the original checkout run</p>
 <code>node tools/picker/index.mjs --load .tmp/selection.json --copy .tmp/kit</code>
 <p>Use a fresh folder each time. Links and commands can depend on other parts of the original checkout.</p>
@@ -66,7 +69,8 @@ pre{max-height:56vh;overflow:auto}
 <div class="columns" id="columns"></div>
 </dialog>
 <script>
-const {items,choices,selection,search} = /*DATA*/
+/*KIT*/
+const {items,choices,selection,search,snapshots} = /*DATA*/
 const byId = id => document.getElementById(id)
 const chosen = new Set(selection.items)
 const comparing = new Set()
@@ -112,6 +116,7 @@ function render() {
     add(card,'h2',i.title)
     add(card,'small',i.id)
     add(card,'p',i.description)
+    if(i.alternative) add(card,'p','Try instead — '+i.alternative)
     if(i.command) add(card,'code',i.command)
     const row = add(card,'div','')
     row.className='row'
@@ -131,6 +136,19 @@ function render() {
   byId('picked').replaceChildren()
   for(const id of chosen) add(byId('picked'),'button','× '+id,()=>{chosen.delete(id);render()})
   byId('total').textContent=chosen.size+' selected'
+  byId('kit').disabled=chosen.size===0
+  byId('notice').textContent=''
+}
+if(choices.rejected) {
+  const rejected = byId('rejected')
+  rejected.hidden=false
+  rejected.textContent=choices.rejected.length+' rejected · See why and what to try'
+  rejected.onclick=()=>{
+    byId('only').ariaPressed='false'
+    byId('query').value=''
+    byId('kind').value='Rejected'
+    render()
+  }
 }
 for(const kind of new Set(items.map(i=>i.kind).sort())) add(byId('kind'),'option',kind)
 add(byId('preset'),'option','Replace with a preset…').disabled=true
@@ -148,14 +166,21 @@ byId('query').oninput=byId('kind').onchange=render
 byId('compare').onclick=()=>preview(items.filter(i=>comparing.has(i.id)))
 byId('close').onclick=()=>dialog.close()
 dialog.onclose=()=>{comparing.clear();render()}
-byId('download').onclick=()=>{
-  document.querySelector('details').open=true
-  const text=JSON.stringify({version:1,items:[...chosen]},null,2)
+function download(name,blob) {
   const link=document.createElement('a')
-  link.download='selection.json'
-  link.href=URL.createObjectURL(new Blob([text],{type:'application/json'}))
+  link.download=name
+  link.href=URL.createObjectURL(blob)
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+const manifest=()=>JSON.stringify({version:1,items:[...chosen]},null,2)+'\n'
+byId('download').onclick=()=>{
+  document.querySelector('details').open=true
+  download('selection.json',new Blob([manifest()],{type:'application/json'}))
+}
+byId('kit').onclick=()=>{
+  try { download('kit.zip',kit(items,chosen,snapshots,manifest())) }
+  catch(error) { byId('notice').textContent=error.message+'. Try the JSON download and CLI.' }
 }
 render()
 </script>
