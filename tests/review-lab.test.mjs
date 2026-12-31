@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import test, { describe } from 'node:test';
@@ -35,7 +35,7 @@ if (name === 'codex') {
 `;
 
 function createLab(t) {
-  const root = mkdtempSync(join(tmpdir(), 'lab-test-'));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'lab-test-')));
   const bin = join(root, 'bin');
   const run = join(root, 'run');
   mkdirSync(bin);
@@ -237,13 +237,64 @@ test('the judge has to support each decision', () => {
   assert.deepEqual(checkJudgement({ ...review, unusable: 'Could not read files' }, key), []);
 });
 
+test('review records belong to the primary even from a linked subdirectory', async t => {
+  const { root } = createLab(t);
+  const primary = join(root, 'primary');
+  const linked = join(root, 'task');
+  mkdirSync(primary);
+  await git(primary, 'init', '-q');
+  writeFileSync(join(primary, '.gitignore'), '**/_private/\n');
+  await git(primary, 'add', '.');
+  await git(primary, 'commit', '-qm', 'sample');
+  await git(primary, 'worktree', 'add', '--detach', linked);
+  const call = (cwd, ...args) => start([process.execPath, cli, ...args], { cwd, timeoutMs: 15000 });
+  const prepare = ['prepare', '--reviews', 'manual', '--cases', 'private-notes'];
+  for (const dir of [primary, linked]) {
+    const sub = join(dir, 'sub');
+    mkdirSync(sub);
+    const result = await call(sub, ...prepare);
+    assert.equal(result.exitCode, 0, result.stderr);
+    const folder = /planned in (.+)/.exec(result.stdout)[1].trim();
+    assert.equal(folder.slice(0, folder.lastIndexOf('review-lab-')), join(primary, '_private/runs/'));
+    assert.equal(existsSync(join(sub, '_private')), false);
+    assert.equal((await call(sub, 'clean', '--run', folder)).exitCode, 0);
+  }
+  const other = join(root, 'other');
+  mkdirSync(other);
+  await git(other, 'init', '-q');
+  writeFileSync(join(other, '.gitignore'), '**/_private/\n');
+  for (const place of [other, linked]) {
+    const dest = join(place, '_private/runs/wrong');
+    const result = await call(linked, ...prepare, '--run', dest);
+    assert.match(result.stderr, /primary checkout/);
+    assert.equal(existsSync(dest), false);
+  }
+  const link = join(primary, '_private/escape');
+  symlinkSync(other, link, 'junction');
+  const escaped = await call(linked, ...prepare, '--run', join(link, 'trial'));
+  assert.match(escaped.stderr, /link/);
+  assert.equal(existsSync(join(other, 'trial')), false);
+  const nested = join(primary, '_private/runs/changed');
+  mkdirSync(join(nested, 'trials'), { recursive: true });
+  symlinkSync(other, join(nested, 'trials/redirect'), 'junction');
+  assert.match((await call(primary, 'judge', '--run', nested)).stderr, /link/);
+});
+
+test('an absent drive ends the search for an existing run parent', { skip: process.platform !== 'win32' }, async t => {
+  const letter = [...'QRSTUVWXYZKLMNOP'].find(name => !existsSync(name + ':/'));
+  if (!letter) return t.skip('all drive letters used');
+  const result = await start([process.execPath, cli, 'prepare', '--run', letter + ':/missing/run'], { timeoutMs: 10000 });
+  assert.match(result.stderr, /does not exist/);
+});
+
 test('refuses to store raw answers where Git would track them', async (t) => {
   const { root, call } = createLab(t);
   await git(root, 'init', '--quiet');
   const args = ['prepare', '--reviews', 'manual', '--cases', 'private-notes'];
+  writeFileSync(join(root, '.gitignore'), '*.json\n');
   const refused = await call(args);
   assert.equal(refused.status, 1);
-  assert.match(refused.text, /Git would track/);
+  assert.match(refused.text, /not ignored by Git as a whole folder/);
   writeFileSync(join(root, '.gitignore'), '**/_private/\n');
   const folder = /planned in (.+)/.exec(ok(await call(args)))[1].trim();
   assert.ok(folder.includes('_private'));

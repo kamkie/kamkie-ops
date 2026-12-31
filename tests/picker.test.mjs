@@ -23,6 +23,7 @@ function fixture(t) {
   write('apps/a/_private/context.md', 'personal')
   write('review-lab/lab.mjs', 'console.log("checked")')
   write('tools/command.mjs', 'export const shared = true')
+  write('tools/private-output.mjs', 'export const privateOutput = true')
   write('tools/improve/lib.mjs', 'import "../command.mjs"')
   write('review-lab/README.md', '# Review lab')
   write('tools/skill-names.mjs', 'console.log("quiz")')
@@ -107,6 +108,7 @@ test('both command runners carry their shared module once in copies and ZIPs', a
   for (const id of ['review-lab', 'tools/improve']) {
     run('--preset', 'none', '--add', id, '--copy', id.split('/').at(-1) + '-kit')
     assert.equal(read(id.split('/').at(-1) + '-kit/tools/command.mjs'), read('tools/command.mjs'))
+    assert.equal(read(id.split('/').at(-1) + '-kit/tools/private-output.mjs'), read('tools/private-output.mjs'))
   }
   run('--preset', 'all', '--copy', 'full')
   const page = read(run('--preset', 'none', '--add', 'review-lab', '--add', 'tools/improve'))

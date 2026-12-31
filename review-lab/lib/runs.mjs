@@ -5,6 +5,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { caseIds, copyWorkspace, createWorkspace, git, labRoot, runProof, runVisibleTests, writeSource } from './cases.mjs';
 import { parseFindings, readAnswer } from './answers.mjs';
 import { eachLimited, run } from './process.mjs';
+import { checkout, privateOutput } from '../../tools/private-output.mjs';
 
 export const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 export function writeJson(path, value) {
@@ -27,19 +28,13 @@ export function shuffled(items) {
   return result;
 }
 
-const defaultRunDir = () => {
+export function runFolder(runDir) {
+  const place = checkout(process.cwd());
+  if (place && !place.primary) throw new Error('Cannot identify the primary checkout for review records.');
+  const primary = place?.primary;
   const time = new Date().toISOString().slice(0, 16).replaceAll(/[-:]/g, '');
-  return join(process.cwd(), '_private', 'runs', `review-lab-${time}-${randomBytes(2).toString('hex')}`);
-};
-
-// Raw answers can quote local paths, so they stay out of version control.
-async function requireIgnored(runDir) {
-  let folder = dirname(runDir);
-  while (!existsSync(folder)) folder = dirname(folder);
-  const inside = await run(['git', 'rev-parse', '--is-inside-work-tree'], { cwd: folder });
-  if (inside.exitCode !== 0 || inside.stdout.trim() !== 'true') return;
-  const ignored = await run(['git', 'check-ignore', '--quiet', '--', join(runDir, 'plan.json')], { cwd: folder });
-  if (ignored.exitCode !== 0) throw new Error(`Git would track ${runDir}. Pass --run with an ignored folder.`);
+  const target = runDir ?? join(primary ?? process.cwd(), '_private', 'runs', `review-lab-${time}-${randomBytes(2).toString('hex')}`);
+  return privateOutput(target, { primary, rejectLinks: true });
 }
 
 const fill = (text, values) => text.replaceAll(/\{(\w+)\}/g, (whole, name) => (Object.hasOwn(values, name) ? values[name] : whole));
@@ -54,9 +49,8 @@ export async function prepare({ runDir, variants, cases, repeat = 1, effort = 'm
     if (known[name].after && !variants.includes(known[name].after)) throw new Error(`${name} also needs ${known[name].after}`);
   }
 
-  const target = resolve(runDir ?? defaultRunDir());
+  const target = runFolder(runDir);
   if (existsSync(join(target, 'plan.json'))) throw new Error(`${target} already holds a run`);
-  await requireIgnored(target);
 
   const trials = [];
   for (let round = 1; round <= repeat; round++) {

@@ -3,7 +3,7 @@ import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 function classify(file) {
-  if (file === 'tools/command.mjs') return [file, 'Shared', file]
+  if (file === 'tools/command.mjs' || file === 'tools/private-output.mjs') return [file, 'Shared', file]
   if (file.startsWith('review-lab/')) return ['review-lab', 'Example', 'review-lab/README.md']
   if (file === 'tools/skill-names.mjs') return [file, 'Tool', file]
   if (file === 'practices/REJECTED.md' || file === 'practices/INDEX.md') return
@@ -53,10 +53,11 @@ export function discover(root) {
     if (!groups.has(id)) groups.set(id, { id, kind, entry, files: [] })
     groups.get(id).files.push(file)
   }
-  for (const id of ['tools/improve', 'review-lab']) {
-    if (groups.has('tools/command.mjs')) groups.get(id)?.files.push('tools/command.mjs')
+  for (const item of groups.values()) {
+    if (item.kind !== 'Shared') continue
+    for (const id of ['tools/improve', 'review-lab']) groups.get(id)?.files.push(...item.files)
+    groups.delete(item.id)
   }
-  groups.delete('tools/command.mjs')
   return [...groups.values()].filter(item =>
     !['Skill', 'Runbook'].includes(item.kind) || item.files.includes(item.entry)
   ).map(item => {

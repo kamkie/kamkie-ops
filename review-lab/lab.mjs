@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { caseIds, checkCase, createWorkspace } from './lib/cases.mjs';
 import { eachLimited } from './lib/process.mjs';
 import {
-  checkFix, prepare, prepareFix, readJson, readResult, readVariants, recordManual, removeWorkspaces, runTrials, trialFile, writeJson,
+  checkFix, prepare, prepareFix, readJson, readResult, readVariants, recordManual, removeWorkspaces, runFolder, runTrials, trialFile, writeJson,
 } from './lib/runs.mjs';
 import { formatScore, score, writeJudgeSheet } from './lib/score.mjs';
 
@@ -99,7 +99,7 @@ const commands = {
     console.log('\nNo model has started.');
   },
   async run() {
-    const runDir = resolve(need('run'));
+    const runDir = runFolder(need('run'));
     const total = await runTrials(runDir, {
       jobs: wholeNumber('jobs', 2), timeoutMinutes: wholeNumber('timeout-minutes', 15),
       retryFailed: values['retry-failed'], only: list(values.only),
@@ -114,17 +114,17 @@ const commands = {
     }
   },
   record() {
-    recordManual(resolve(need('run')), need('review'), {
+    recordManual(runFolder(need('run')), need('review'), {
       answer: readFileSync(need('answer'), 'utf8'), seconds: Number(need('seconds')), reviewer: values.reviewer,
     });
     console.log(`Recorded ${values.review}`);
   },
   judge() {
-    const { path, added, total } = writeJudgeSheet(resolve(need('run')));
+    const { path, added, total } = writeJudgeSheet(runFolder(need('run')));
     console.log(`${added} added, ${total} reviews in ${path}\nAnswer keys: review-lab/answers/<case>/key.json`);
   },
   async fix() {
-    const runDir = resolve(need('run'));
+    const runDir = runFolder(need('run'));
     const { finding, trial, save } = findFinding(runDir);
     const { workspace, prompt } = await prepareFix(runDir, trial, finding);
     finding.fixWorkspace = workspace;
@@ -133,7 +133,7 @@ const commands = {
     console.log(`${workspace}\n\n${prompt}`);
   },
   async 'check-fix'() {
-    const { finding, trial, save } = findFinding(resolve(need('run')));
+    const { finding, trial, save } = findFinding(runFolder(need('run')));
     if (!finding.fixWorkspace) throw new Error('Run fix first');
     const result = await checkFix(trial.caseId, finding.fixWorkspace);
     finding.fix = result.ok ? 'works' : 'fails';
@@ -144,11 +144,11 @@ const commands = {
     if (!result.ok) process.exitCode = 1;
   },
   score() {
-    const result = score(resolve(need('run')));
+    const result = score(runFolder(need('run')));
     console.log(values.json ? JSON.stringify(result, null, 2) : formatScore(result));
   },
   clean() {
-    console.log(`Removed ${removeWorkspaces(resolve(need('run')))} temporary repositories. The run's answers remain.`);
+    console.log(`Removed ${removeWorkspaces(runFolder(need('run')))} temporary repositories. The run's answers remain.`);
   },
 };
 

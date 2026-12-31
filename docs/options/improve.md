@@ -110,7 +110,7 @@ Delete the skill folders you do not want. Remove their links from this page, the
 
 To remove everything, delete `tools/improve/`, `examples/improve/`, `tests/improve*.test.mjs`, this page and the nine skill folders listed above. Nothing runs in the background or changes settings. If you copied a skill to a client folder, delete that copy too.
 
-Keep `lib.mjs` while any tool remains. `climb.mjs` also needs `bench.mjs`.
+Keep `lib.mjs` while any tool remains. `climb.mjs` also needs `bench.mjs`. The improvement tools and review lab share `tools/command.mjs` and `tools/private-output.mjs`. The picker includes these files in either selection.
 
 ## Limits
 

@@ -21,6 +21,8 @@ node review-lab/lab.mjs prepare --reviews codex-native,claude-native,codex-focus
 
 The second plan has 64 reviews. Try `--cases webhook-delivery,private-notes` first. The command prints the run folder and the exact client command for each review.
 
+In Git, the default is `_private/runs/<id>/` at the primary checkout root, including when you start in a subdirectory or a linked worktree. Pass the printed absolute path to later commands. To choose another name, use `--run` with an ignored directory in the same primary checkout. The whole directory needs ignore coverage because reviews contain text, prompts and JSON. Outside Git the default starts under the current directory.
+
 **2. Run it.** This uses your Codex or Claude quota. Stop and restart it at any time. Finished reviews are kept.
 
 ```sh
