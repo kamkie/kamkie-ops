@@ -15,7 +15,7 @@ Choose **Download kit** to get a ZIP containing the selected files in their orig
 The starter selection follows an export problem from the project guide to the check. **Selected** shows just these items. Switch it off to browse everything. Pick a preset to replace the selection, then add or remove individual options.
 
 - Compare `workflows/short.md` and `workflows/full.md` by choosing **Compare** on each. You can change the search between picks. Use **Preview** to read one file.
-- Choose **Rejected** to explore the rejected practices and the reasons behind them. The **rejected** preset collects those references. The **keep**, **adapt** and **defer** presets collect cards by verdict.
+- Choose **Rejected** to see why each practice was turned down and what to try instead. Cards and the terminal list distinguish recommendations from the owner's decisions. The **rejected**, **keep**, **adapt** and **defer** presets collect cards by verdict.
 - Use command examples from the original checkout. **Download selection** saves a JSON list of paths. Move it to `.tmp/selection.json` and run the following command to copy the current files into a fresh directory.
 
 ```sh

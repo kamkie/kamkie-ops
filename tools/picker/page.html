@@ -88,6 +88,7 @@ function preview(list) {
   byId('columns').replaceChildren()
   for (const i of list) {
     const column = add(byId('columns'),'section','')
+    if(i.decision) add(column,'b',i.decision)
     add(column,'h2',i.title)
     add(column,'small',i.entry)
     if(i.command) add(column,'code',i.command)
@@ -111,7 +112,7 @@ function render() {
   for(const i of visible) {
     const card = add(byId('cards'),'article','')
     card.classList.toggle('picked',chosen.has(i.id))
-    const label = i.kind === 'Practice' && i.verdict ? i.kind+' · '+i.verdict : i.kind
+    const label = i.decision || i.kind
     add(card,'b',label+' · '+i.files.length+(i.files.length===1?' file':' files'))
     add(card,'h2',i.title)
     add(card,'small',i.id)
@@ -142,7 +143,10 @@ function render() {
 if(choices.rejected) {
   const rejected = byId('rejected')
   rejected.hidden=false
-  rejected.textContent=choices.rejected.length+' rejected · See why and what to try'
+  const cards = items.filter(i=>i.kind==='Rejected')
+  const recommendations = cards.filter(i=>i.authority==='recommendation').length
+  const owners = cards.filter(i=>i.authority==='owner').length
+  rejected.textContent=cards.length+' rejected · '+recommendations+' recommendations · '+owners+' owner decisions'
   rejected.onclick=()=>{
     byId('only').ariaPressed='false'
     byId('query').value=''

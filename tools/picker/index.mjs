@@ -69,7 +69,7 @@ function main() {
     console.log('Presets: ' + Object.keys(choices).join(', '))
     for (const i of items) {
       if (![i.id, i.title, i.body, i.command].join(' ').toLowerCase().includes(search.toLowerCase())) continue
-      console.log(selected.has(i.id) ? '[x]' : '[ ]', i.id, '—', i.title, i.command || i.entry)
+      console.log(selected.has(i.id) ? '[x]' : '[ ]', i.id, '—', i.title, i.decision || i.command || i.entry)
     }
   }
   if (args.save !== undefined) {

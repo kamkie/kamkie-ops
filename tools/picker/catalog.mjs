@@ -3,6 +3,8 @@ import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 function classify(file) {
+  if (file.startsWith('review-lab/')) return ['review-lab', 'Example', 'review-lab/README.md']
+  if (file === 'tools/skill-names.mjs') return [file, 'Tool', file]
   if (file === 'practices/REJECTED.md' || file === 'practices/INDEX.md') return
   const procedure = file.match(/^(?:apps\/[^/]+\/)?runbooks\/[^/]+/)
   if (procedure) return [procedure[0], 'Runbook', procedure[0] + '/README.md']
@@ -26,8 +28,9 @@ function classify(file) {
 function summary(body) {
   const description = body.match(/^(?:description|why):\s*(.+)$/m)?.[1]
   const paragraph = body.split(/\n\s*\n/).find(p => /^[A-Za-z*[]/.test(p.trim()) && !p.includes('\n#'))
-  return (description || paragraph || '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/[*"\x60]/g, '').replace(/\s+/g, ' ').trim().replace(/^(.{0,155})\s.+$/, '$1…')
+  const text = (description || paragraph || '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[*"\x60]/g, '').replace(/\s+/g, ' ').trim()
+  return text.length > 155 ? text.slice(0, 155).replace(/\s\S*$/, '') + '…' : text
 }
 
 export function discover(root) {
@@ -56,6 +59,11 @@ export function discover(root) {
     if (!files.includes(item.entry)) item.entry = files.find(f => f.endsWith('.md')) || files[0]
     const body = item.entry.endsWith('.md') ? readFileSync(join(root, item.entry), 'utf8').trim() : ''
     const verdict = kind === 'Practice' ? body.match(/^verdict: (keep|adapt|reject|defer)$/m)?.[1] : undefined
+    if (verdict) {
+      item.authority = body.match(/^authority: (owner|recommendation)$/m)?.[1]
+      const source = item.authority === 'owner' ? "owner's decision" : item.authority
+      item.decision = [verdict === 'reject' ? 'Rejected' : verdict, source].filter(Boolean).join(' · ')
+    }
     const title = (verdict && body.match(/^title: (.+)$/m)?.[1]) || body.match(/^#{1,2}\s+(.+)$/m)?.[1] || id.split('/').at(-1).replace(/-/g, ' ')
     if (verdict === 'reject') {
       item.kind = 'Rejected'
@@ -63,6 +71,8 @@ export function discover(root) {
     }
     const run = kind === 'Runbook' && files.includes(id + '/run.mjs') && /^[\w/-]+$/.test(id)
     const command = run ? 'node ' + id + '/run.mjs'
+      : files.includes('review-lab/lab.mjs') ? 'node review-lab/lab.mjs check'
+      : id === 'tools/skill-names.mjs' ? 'node tools/skill-names.mjs'
       : files.includes('tools/profiles/index.mjs') ? 'node tools/profiles/index.mjs preview --profile project --client manual'
       : files.includes('templates/project-starter/report.test.mjs') ? 'node --test templates/project-starter/report.test.mjs'
       : id === 'tools/picker' ? 'node tools/picker/index.mjs' : ''
