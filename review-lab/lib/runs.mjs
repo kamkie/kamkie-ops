@@ -108,26 +108,33 @@ function* eventText(text) {
   }
 }
 
-function runPattern(runDir) {
-  const path = runDir.replace(/[\\/]+/g, '/').replace(/\/$/, '');
+function folderPattern(folder, { run = false } = {}) {
+  const path = folder.replace(/[\\/]+/g, '/').replace(/\/$/, '');
   const drive = /^(?:([a-z]):|\/(?:mnt\/)?([a-z]))(\/.*)$/i.exec(path);
   const spellings = [path];
   if (drive) {
     const letter = drive[1] ?? drive[2];
     spellings.push(letter + ':' + drive[3], '/' + letter + drive[3], '/mnt/' + letter + drive[3]);
   }
-  const suffix = path.match(/\/runs\/[^/]+$/)?.[0];
-  if (suffix) spellings.push(suffix);
-  const escaped = spellings.map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  return new RegExp('(?:' + escaped.join('|') + ')(?=$|[^\\w.-])', drive || process.platform === 'win32' ? 'i' : '');
+  const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const patterns = spellings.map(escape);
+  if (run) {
+    const id = path.split('/').at(-1);
+    const boundary = '(?:^|[^\\w.-])';
+    if (path.endsWith('/runs/' + id)) patterns.push(boundary + 'runs/' + escape(id));
+    if (/^review-lab-\d{8}T\d{4}-[a-f0-9]{4}$/.test(id)) patterns.push(boundary + id);
+  }
+  return new RegExp('(?:' + patterns.join('|') + ')(?=$|[^\\w.-])', drive || process.platform === 'win32' ? 'i' : '');
 }
+
+const lab = folderPattern(labRoot);
 
 // A reviewer that opened the lab or this run could have seen an answer.
 export function leaked(runDir, text) {
-  const run = runPattern(runDir);
+  const run = folderPattern(runDir, { run: true });
   for (const value of eventText(text)) {
     const output = value.replace(/[\\/]+/g, '/');
-    if (/(?:^|[^\w.-])review-lab\/|\/review-lab(?=$|[^\w.-])/i.test(output) || run.test(output)) return true;
+    if (/(?:^|[^\w.-])review-lab\/|\/review-lab(?=$|[^\w.-])/i.test(output) || lab.test(output) || run.test(output)) return true;
   }
   return false;
 }

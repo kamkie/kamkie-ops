@@ -3,7 +3,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rea
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import test, { describe } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseFindings, readAnswer } from '../review-lab/lib/answers.mjs';
 import { caseIds, checkCase, createWorkspace, git, labRoot, readKey } from '../review-lab/lib/cases.mjs';
 import { run as start } from '../review-lab/lib/process.mjs';
@@ -170,6 +170,43 @@ test('JSONL command output can disclose lab files after escaped whitespace', asy
   const result = await call(['run', '--run', run], { FAKE_MESSAGE: 'listed\nreview-lab/answers/x' });
   assert.equal(result.status, 1);
   assert.match(result.text, /opened the lab/);
+});
+
+test('a renamed private lab detects its actual location and other copies named review-lab', async t => {
+  const { root, run } = createLab(t);
+  const folder = join(root, 'private lab (2)');
+  cpSync(join(labRoot, 'lib'), join(folder, 'lib'), { recursive: true });
+  for (const file of ['command.mjs', 'private-output.mjs']) {
+    cpSync(join(labRoot, '..', 'tools', file), join(root, 'tools', file));
+  }
+  const copy = await import(pathToFileURL(join(folder, 'lib/runs.mjs')).href);
+  const path = folder.replaceAll('\\', '/');
+  for (const alias of [path, path.replace(/^([A-Z]):/i, '/$1'), path.replace(/^([A-Z]):/i, '/mnt/$1')]) {
+    assert.equal(copy.leaked(run, 'cat ' + alias + '/answers/x/key.json'), true, alias);
+    assert.equal(copy.leaked(run, alias + '-backup/answers/x'), false);
+  }
+  assert.equal(copy.leaked(run, 'cd /another/review-lab'), true);
+  assert.equal(copy.leaked(run, 'private lab (2) in prose'), false);
+});
+
+test('relative run paths and bare generated ids have clear boundaries', () => {
+  const id = 'review-lab-20261231T1000-abcd';
+  const run = 'D:/primary/_private/runs/' + id;
+  for (const text of [
+    'runs/' + id + '/plan.json',
+    'cd D:/primary/_private && cat runs/' + id + '/trials/r-1/answer.md',
+    'cd D:/primary/_private/runs && cat ' + id + '/plan.json',
+    id,
+  ]) assert.equal(leaked(run, text), true, text);
+  for (const text of ['pre-' + id, id + '-other', id + '.bak', id.slice(0, -1) + 'e/plan.json']) {
+    assert.equal(leaked(run, text), false, text);
+  }
+  const short = '/primary/_private/runs/review';
+  assert.equal(leaked(short, 'runs/review/answer.md'), true);
+  assert.equal(leaked(short, 'cat runs/review'), true);
+  for (const text of ['reruns/review', 'my-runs/review', 'runs/reviewed', 'review', 'review/plan.json']) {
+    assert.equal(leaked(short, text), false, text);
+  }
 });
 
 test('complete paths identify other checkouts and Windows mount spellings', () => {
