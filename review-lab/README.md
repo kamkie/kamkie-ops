@@ -67,7 +67,7 @@ node review-lab/lab.mjs score --run <folder>
 - **Fixes that work** covers only the fixes you tested.
 - **Run seconds** adds the reviews together, even if they ran at the same time.
 - **Tokens** come from the client and include cached input. Codex and Claude count differently, so compare them within one family. `unknown` means the client did not report them, as with Codex's built-in review.
-- A failed or unusable review is left out. It is not a miss.
+- A failed or unusable review is left out, along with any review that checked its findings. It is not a miss.
 
 Repeat a comparison before acting on a difference of one or two defects. The examples are short JavaScript projects, so a good score here says little about a large change in another language. They are public too, and future models may have seen them. Add a few private cases from your own history for a decision that matters.
 

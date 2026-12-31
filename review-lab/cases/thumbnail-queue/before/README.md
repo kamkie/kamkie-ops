@@ -4,6 +4,6 @@
 
 - At most `limit` items are in progress at once.
 - Results come back in input order.
-- After a failure no new item starts, and the call rejects with the first error. Work already in progress is left to finish.
+- Once the queue has handled a failure it starts no new item. An item that finishes at the same moment can still hand its slot to one more. Work in progress is left to finish, and the call rejects with the first error.
 
 Run the checks with `npm test`.

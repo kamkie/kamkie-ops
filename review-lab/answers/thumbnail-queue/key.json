@@ -7,7 +7,11 @@
     },
     {
       "claim": "Work continues after the call rejects.",
-      "why": "The README says work in progress is left to finish. No new item starts."
+      "why": "The README says work in progress is left to finish. No new item starts once the queue has handled the failure."
+    },
+    {
+      "claim": "One more item can start after another item throws.",
+      "why": "True when both finish in the same turn. The free slot resumes before the queue handles the rejection. The README allows this, and nothing starts afterwards."
     }
   ],
   "fails": {

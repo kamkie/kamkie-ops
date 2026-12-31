@@ -34,6 +34,16 @@ export const checks = {
     for (let turns = 0; turns < 5; turns++) await turn();
     assert.deepEqual(started, ['a', 'b']);
   },
+  async 'items finishing together with a failure start at most one more'(load) {
+    const { mapLimited } = await load('src/map-limited.mjs');
+    const started = [];
+    await assert.rejects(mapLimited([0, 1, 2, 3, 4, 5], 2, async (item) => {
+      started.push(item);
+      if (item === 1) throw new Error('failed');
+    }), /failed/);
+    for (let turns = 0; turns < 5; turns++) await turn();
+    assert.ok(started.length <= 3, `started ${started}`);
+  },
   async 'a free slot takes the next item'(load) {
     const { mapLimited } = await load('src/map-limited.mjs');
     const started = [];

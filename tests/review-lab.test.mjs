@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { parseFindings, readAnswer } from '../review-lab/lib/answers.mjs';
 import { caseIds, checkCase, createWorkspace, git, labRoot, readKey } from '../review-lab/lib/cases.mjs';
 import { run as start } from '../review-lab/lib/process.mjs';
-import { checkJudgement } from '../review-lab/lib/score.mjs';
+import { checkJudgement, score } from '../review-lab/lib/score.mjs';
 
 const cli = fileURLToPath(new URL('../review-lab/lab.mjs', import.meta.url));
 
@@ -171,6 +171,37 @@ test('failed, leaking and editing reviewers are not counted as misses', async (t
       assert.equal(json(`trials/${json('plan.json').trials[0].id}/result.json`).status, 'done');
     }
   }));
+});
+
+test('a checked review counts only when the review it checks was usable', async (t) => {
+  for (const [source, checker] of [['codex-focused', 'codex-checked-by-claude'], ['claude-focused', 'claude-checked-by-codex']]) {
+    for (const state of ['usable', 'unusable', 'failed', 'missing']) {
+      await t.test(`${checker}, source ${state}`, (t) => {
+        const run = mkdtempSync(join(tmpdir(), 'lab-test-'));
+        t.after(() => rmSync(run, { recursive: true, force: true }));
+        const save = (name, value) => writeFileSync(join(run, name), JSON.stringify(value));
+        const caseId = 'webhook-delivery';
+        const done = { status: 'done', seconds: 5, tokens: 10, costUsd: 0, findings: [] };
+        const review = (id, unusable = null) => ({ id, case: caseId, minutes: 1, unusable, findings: [] });
+        for (const id of ['source', 'checker']) mkdirSync(join(run, 'trials', id), { recursive: true });
+        save('plan.json', {
+          effort: 'medium', repeat: 1, models: {}, cases: [caseId], variants: [source, checker],
+          trials: [{ id: 'source', caseId, variant: source, round: 1 }, { id: 'checker', caseId, variant: checker, round: 1, after: 'source' }],
+        });
+        save('trials/checker/result.json', done);
+        if (state !== 'missing') save('trials/source/result.json', state === 'failed' ? { ...done, status: 'failed' } : done);
+        const judgedSource = { usable: [review('source')], unusable: [review('source', 'could not read code')] }[state] ?? [];
+        save('judge.json', { reviews: [...judgedSource, review('checker')] });
+
+        const row = score(run).rows.find(({ name }) => name === checker);
+        const expected = state === 'usable'
+          ? { planned: 1, reviews: 1, defects: 1, missed: { 'webhook-delivery/retries-stop': 1 }, tokens: 20 }
+          : { planned: 1, reviews: 0, defects: 0, missed: {}, tokens: 0 };
+        const { planned, reviews, defects, missed, tokens } = row;
+        assert.deepEqual({ planned, reviews, defects, missed, tokens }, expected);
+      });
+    }
+  }
 });
 
 test('checks a suggested fix with the hidden proof', async (t) => {

@@ -103,9 +103,13 @@ export function score(runDir) {
     for (const { trial, result, review } of members) {
       if (result?.status === 'done' && !review) problems.push(`${trial.id}: finished after the judge sheet was written. Run judge again.`);
     }
-    if (members.some(({ result, review }) => result?.status !== 'done' || !review || review.unusable)) return null;
-    // Work spent on an earlier step counts towards the review that relies on it.
-    const results = members.flatMap(({ trial, result }) => (trial.after ? [readResult(runDir, { id: trial.after }), result] : [result]));
+    // A review that checks another one needs a usable source and carries its cost too.
+    const steps = members.flatMap(({ trial, result, review }) => [
+      ...(trial?.after ? [{ result: readResult(runDir, { id: trial.after }), review: judged.get(trial.after) }] : []),
+      { result, review },
+    ]);
+    if (steps.some(({ result, review }) => result?.status !== 'done' || !review || review.unusable)) return null;
+    const results = steps.map(({ result }) => result);
     const caseId = trials[0].caseId;
     return { caseId, key: keys[caseId], reviews: members.map(({ review }) => review), results };
   };
