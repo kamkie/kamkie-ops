@@ -15,10 +15,10 @@ These paths work with one agent, several agents or by hand. The project decides 
 
 | Skill | How it works | Pick it when |
 | --- | --- | --- |
-| [Shape intent](../skills/shape-intent/SKILL.md) | Drafts first, then asks about gaps | You have a request or notes and want something to correct |
-| [Grill me with docs](../skills/grill-me-with-docs/SKILL.md) | Asks first, challenges the plan, then writes | The direction is uncertain or may conflict with earlier promises |
+| [Draft intent](../skills/draft-intent/SKILL.md) | Drafts first, then asks about gaps | You have a request or notes and want something to correct |
+| [Design interview](../skills/design-interview/SKILL.md) | Asks first, challenges the plan, then writes | The direction is uncertain or may conflict with earlier promises |
 
-Both leave files unchanged when you ask for advice only. "Interview me about export tags, no edits" gives you proposed wording in chat. "Grill me with docs about export tags" updates the docs.
+Both leave files unchanged when you ask for advice only. "Interview me about export tags, no edits" gives you proposed wording in chat. "Interview me about export tags and update the docs" updates the docs.
 
 ## Copy a starting file
 

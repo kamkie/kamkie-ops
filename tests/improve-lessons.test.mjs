@@ -92,7 +92,7 @@ test('recall in a linked worktree reads the primary checkout', (t) => {
 
 test('skills are named after their folders and every local link works', () => {
   const pages = [path.join(root, 'docs/options/improve.md'), path.join(root, 'examples/improve/by-hand/README.md')]
-  const own = ['create-verification-skill', 'maintain-verification-skill', 'benchmark-checklist', 'reflect', 'correct', 'recall', 'hillclimb', 'evaluate-guidance', 'prune-notes']
+  const own = ['create-app-check', 'update-app-check', 'audit-benchmark', 'capture-lesson', 'prevent-mistakes', 'recap-work', 'tune-metric', 'eval-instructions', 'prune-rules']
   for (const name of own) {
     const file = path.join(root, 'skills', name, 'SKILL.md')
     const text = readFileSync(file, 'utf8')

@@ -27,9 +27,9 @@ Open `../day-team/AGENTS.md`. A contributor should be able to explain why Februa
 Use `--layout starter` (default) for a runnable example. For an existing project, try `overlay` to omit Day Log, or `skills` for selected portable entries alone. Each export creates a new directory. Compare the resulting files with the project's own instructions before merging the relevant parts.
 
 ```sh
-node tools/profiles/index.mjs export ../review-kit --layout overlay --client claude --profile context --context review --skills grill-me-with-docs
+node tools/profiles/index.mjs export ../review-kit --layout overlay --client claude --profile context --context review --skills design-interview
 node tools/profiles/index.mjs export ../writing-kit --layout overlay --client claude --profile personal --mode portable
-node tools/profiles/index.mjs export ../skill-kit --layout skills --client codex --mode portable --skills grill-me-with-docs
+node tools/profiles/index.mjs export ../skill-kit --layout skills --client codex --mode portable --skills design-interview
 ```
 
 - **Pointer** (default) names the shared home and lists selected skill paths there. See [Connect a project](../../templates/project.md) for a local checkout lookup. Reading a pointer depends on access to the home.

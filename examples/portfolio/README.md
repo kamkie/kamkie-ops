@@ -32,7 +32,7 @@ Requests 1 and 3 both select A. Reply 3 succeeds, then the first A fails. Arriva
 
 ## 2. Which update repaired the package?
 
-Use [the inventory fixture](evidence.mjs). A fictional notice covers parser 1.0. Compare updating the direct package with rebuilding after upgrading the importer too. Use [routine upgrades](../../skills/upgrade-dependencies/SKILL.md) for compatibility and [alert remediation](../../skills/remediate-dependency-alert/SKILL.md) for the residual finding.
+Use [the inventory fixture](evidence.mjs). A fictional notice covers parser 1.0. Compare updating the direct package with rebuilding after upgrading the importer too. Use [routine upgrades](../../skills/upgrade-deps/SKILL.md) for compatibility and [alert remediation](../../skills/fix-dep-alert/SKILL.md) for the residual finding.
 
 ```sh
 node --input-type=module -e "import { fixed, packageReport } from './examples/portfolio/evidence.mjs'; console.log(packageReport({inventory:fixed,complete:true,artifact:'b3',scan:{artifact:'b3',result:'clear'},running:['b3','b2']}))"

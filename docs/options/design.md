@@ -6,9 +6,9 @@ These options help you decide what a change should achieve and carry that throug
 
 Open a project and give your agent one of these requests. Adjust the path if this home isn't next to the project.
 
-> Read `../kamkie-ops/skills/shape-intent/SKILL.md` and use it here. Draft an intent for the last feature request. Leave files unchanged.
+> Read `../kamkie-ops/skills/draft-intent/SKILL.md` and use it here. Draft an intent for the last feature request. Leave files unchanged.
 
-> Read `../kamkie-ops/skills/grill-me-with-docs/SKILL.md` and use it here. Challenge my plan for the next feature. Advice only.
+> Read `../kamkie-ops/skills/design-interview/SKILL.md` and use it here. Challenge my plan for the next feature. Advice only.
 
 To see finished documents first, open the [Day Log example](../../templates/intent/examples/day-log/README.md).
 
@@ -18,8 +18,8 @@ To see finished documents first, open the [Day Log example](../../templates/inte
 
 | Option | Difference | Default |
 | --- | --- | --- |
-| [Shape intent](../../skills/shape-intent/SKILL.md) | Gives you a draft to correct and asks little | Start here for a clear request |
-| [Grill me with docs](../../skills/grill-me-with-docs/SKILL.md) | Questions the plan first, then updates the docs | Use when the direction is uncertain |
+| [Draft intent](../../skills/draft-intent/SKILL.md) | Gives you a draft to correct and asks little | Start here for a clear request |
+| [Design interview](../../skills/design-interview/SKILL.md) | Questions the plan first, then updates the docs | Use when the direction is uncertain |
 | [Resumable interview](../../workflows/resumable/README.md) | Adds a private record and a check of the final decisions | Off. Add it when you want a saved record between sessions |
 
 **How much should you write?**
@@ -78,9 +78,9 @@ node workflows/copy.mjs change ../my-project/docs/changes/my-change.md
 
 ```sh
 # Claude Code
-node workflows/copy.mjs grill-me-with-docs ../my-project/.claude/skills/grill-me-with-docs
+node workflows/copy.mjs design-interview ../my-project/.claude/skills/design-interview
 # Codex
-node workflows/copy.mjs grill-me-with-docs ../my-project/.agents/skills/grill-me-with-docs
+node workflows/copy.mjs design-interview ../my-project/.agents/skills/design-interview
 ```
 
 A copy doesn't update itself. Compare it with this home when you want newer wording. Change the examples and questions to fit your work. In Claude Code, a personal skill with the same name [takes precedence](https://code.claude.com/docs/en/skills) over the project's copy.

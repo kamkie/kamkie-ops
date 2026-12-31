@@ -14,8 +14,8 @@ const items = {
   glossary: ['templates/intent/glossary.md', 'words that need one meaning'],
   decision: ['templates/intent/decision.md', 'record of one decision (ADR)'],
   interview: ['templates/intent/interview.md', 'interview notes kept by hand'],
-  'grill-me-with-docs': ['skills/grill-me-with-docs', 'skill folder, interview first'],
-  'shape-intent': ['skills/shape-intent', 'skill folder, draft first'],
+  'design-interview': ['skills/design-interview', 'skill folder, interview first'],
+  'draft-intent': ['skills/draft-intent', 'skill folder, draft first'],
 };
 
 function usage() {

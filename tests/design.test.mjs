@@ -5,7 +5,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const home = fileURLToPath(new URL('..', import.meta.url));
-const skills = ['grill-me-with-docs', 'shape-intent'].filter((name) => existsSync(join(home, 'skills', name)));
+const skills = ['design-interview', 'draft-intent'].filter((name) => existsSync(join(home, 'skills', name)));
 
 const markdownIn = (folder) =>
   !existsSync(join(home, folder)) ? [] : readdirSync(join(home, folder), { withFileTypes: true }).flatMap((entry) => {

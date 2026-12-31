@@ -30,10 +30,10 @@ node tools/picker/index.mjs --preset starter --copy local/trial
 
 Use a fresh destination each time. Delete unwanted files in your copy or redo the selection with the [picker](docs/options/picker.md). The original checkout stays available for running commands and recovering files. A selection can still point to other guides here.
 
-Want a project-specific layout? Try a self-contained [design interview](skills/grill-me-with-docs/SKILL.md) in a fresh directory under the same `local/` folder.
+Want a project-specific layout? Try a self-contained [design interview](skills/design-interview/SKILL.md) in a fresh directory under the same `local/` folder.
 
 ```sh
-node tools/profiles/index.mjs export local/interview --layout skills --client codex --mode portable --skills grill-me-with-docs
+node tools/profiles/index.mjs export local/interview --layout skills --client codex --mode portable --skills design-interview
 node tools/profiles/index.mjs check local/interview
 ```
 

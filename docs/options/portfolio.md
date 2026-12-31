@@ -15,21 +15,21 @@ Keep one record for each task. In this home the primary checkout holds app runs 
 
 ### Understand and decide
 
-- [Explain one trip through the code](../../skills/trace-behavior/SKILL.md)
-- [Find the consumers a change could break](../../skills/map-impact/SKILL.md)
-- [Draft a feature from a user decision](../../skills/write-feature-brief/SKILL.md)
-- [Split a feature into independently checkable changes](../../skills/slice-work/SKILL.md)
+- [Explain one trip through the code](../../skills/trace-code/SKILL.md)
+- [Find the consumers a change could break](../../skills/assess-impact/SKILL.md)
+- [Draft a feature from a user decision](../../skills/write-spec/SKILL.md)
+- [Split a feature into independently checkable changes](../../skills/split-tasks/SKILL.md)
 - [Settle a design choice with two small trials](../../skills/compare-prototypes/SKILL.md)
 - [Review a boundary and record the trade-off](../../skills/review-architecture/SKILL.md)
-- [Route a report to the right owner](../../skills/triage-report/SKILL.md)
+- [Route a report to the right owner](../../skills/triage-issue/SKILL.md)
 
 ### Implement and diagnose
 
 - [Turn a symptom into a failing example](../../skills/reproduce-bug/SKILL.md)
 - [Repair a regression at its source](../../skills/fix-regression/SKILL.md)
 - [Grow behavior one failing test at a time](../../skills/test-first/SKILL.md)
-- [Deliver a thin feature end to end](../../skills/build-feature/SKILL.md)
-- [Simplify a diff without losing behavior](../../skills/deslop/SKILL.md)
+- [Deliver a thin feature end to end](../../skills/add-feature/SKILL.md)
+- [Simplify a diff without losing behavior](../../skills/simplify-diff/SKILL.md)
 - [Move a rule behind a smaller interface](../../skills/refactor-module/SKILL.md)
 - [Locate a slow or stuck operation](../../skills/diagnose-runtime/SKILL.md)
 - [Speed up a measured path](../../skills/improve-performance/SKILL.md)
@@ -37,28 +37,28 @@ Keep one record for each task. In this home the primary checkout holds app runs 
 
 ### Upgrade and retire
 
-- [Upgrade a compatible group](../../skills/upgrade-dependencies/SKILL.md)
-- [Trace an alert to the shipped copy](../../skills/remediate-dependency-alert/SKILL.md)
+- [Upgrade a compatible group](../../skills/upgrade-deps/SKILL.md)
+- [Trace an alert to the shipped copy](../../skills/fix-dep-alert/SKILL.md)
 - [Move a framework in reversible steps](../../skills/migrate-framework/SKILL.md)
-- [Exercise both sides of a contract](../../skills/verify-contract/SKILL.md)
-- [Retire a feature with its consumers accounted for](../../skills/decommission/SKILL.md)
+- [Exercise both sides of a contract](../../skills/check-compatibility/SKILL.md)
+- [Retire a feature with its consumers accounted for](../../skills/retire-feature/SKILL.md)
 
 ### Review and deliver
 
-- [Review the behavior at risk](../../skills/review-change/SKILL.md)
-- [Explain the change to its next reader](../../skills/explain-change/SKILL.md)
+- [Review the behavior at risk](../../skills/review-diff/SKILL.md)
+- [Explain the change to its next reader](../../skills/explain-diff/SKILL.md)
 - [Take a change to its requested destination](../../skills/ship-change/SKILL.md)
 - [Follow checks through failure or completion](../../skills/watch-ci/SKILL.md)
-- [Recheck a queue after each integration](../../skills/merge-ready/SKILL.md)
+- [Recheck a queue after each integration](../../skills/merge-queue/SKILL.md)
 - [Verify release and recovery](../../skills/verify-rollout/SKILL.md)
-- [Inventory worktrees before cleanup](../../skills/inspect-worktrees/SKILL.md)
+- [Inventory worktrees before cleanup](../../skills/audit-worktrees/SKILL.md)
 
 ### Coordinate and resume
 
 - [Compare independent approaches and integrate the strongest evidence](../../skills/scatter-gather-refine/SKILL.md)
 - [Pause or transfer work with a verified next step](../../skills/handoff-work/SKILL.md)
 - [Resume from current evidence](../../skills/resume-work/SKILL.md)
-- [Drive a multi-change plan to a defined endpoint](../../skills/run-campaign/SKILL.md)
+- [Drive a multi-change plan to a defined endpoint](../../skills/coordinate-prs/SKILL.md)
 
 ## Sources of ideas
 

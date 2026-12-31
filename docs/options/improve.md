@@ -4,15 +4,15 @@ Pick the question you have today. Each option works alone, with any agent or by 
 
 | Your question | Skill | Try the example |
 | --- | --- | --- |
-| Does this feature really work? | [create-verification-skill](../../skills/create-verification-skill/SKILL.md) | `node examples/improve/demo.mjs verify` |
-| Is our check out of date, or is the app broken? | [maintain-verification-skill](../../skills/maintain-verification-skill/SKILL.md) | `node tools/improve/verify.mjs audit examples/improve/day-log/feature-map.json` |
-| Is the new version really faster? | [benchmark-checklist](../../skills/benchmark-checklist/SKILL.md) | `node examples/improve/demo.mjs bench` |
-| How do we reach this target? | [hillclimb](../../skills/hillclimb/SKILL.md) | `node examples/improve/demo.mjs climb` |
-| What should we learn from this task? | [reflect](../../skills/reflect/SKILL.md) | [Correction note](../../examples/improve/by-hand/README.md#learn-from-a-correction) |
-| Why do we keep making this mistake? | [correct](../../skills/correct/SKILL.md) | `node examples/improve/demo.mjs corrections` |
-| Do these instructions help? | [evaluate-guidance](../../skills/evaluate-guidance/SKILL.md) | `node examples/improve/demo.mjs evaluate` |
-| Which notes can go? | [prune-notes](../../skills/prune-notes/SKILL.md) | `node examples/improve/demo.mjs prune` |
-| Where did I leave off? | [recall](../../skills/recall/SKILL.md) | `node examples/improve/demo.mjs recall` |
+| Does this feature really work? | [create-app-check](../../skills/create-app-check/SKILL.md) | `node examples/improve/demo.mjs verify` |
+| Is our check out of date, or is the app broken? | [update-app-check](../../skills/update-app-check/SKILL.md) | `node tools/improve/verify.mjs audit examples/improve/day-log/feature-map.json` |
+| Is the new version really faster? | [audit-benchmark](../../skills/audit-benchmark/SKILL.md) | `node examples/improve/demo.mjs bench` |
+| How do we reach this target? | [tune-metric](../../skills/tune-metric/SKILL.md) | `node examples/improve/demo.mjs climb` |
+| What should we learn from this task? | [capture-lesson](../../skills/capture-lesson/SKILL.md) | [Correction note](../../examples/improve/by-hand/README.md#learn-from-a-correction) |
+| Why do we keep making this mistake? | [prevent-mistakes](../../skills/prevent-mistakes/SKILL.md) | `node examples/improve/demo.mjs corrections` |
+| Do these instructions help? | [eval-instructions](../../skills/eval-instructions/SKILL.md) | `node examples/improve/demo.mjs evaluate` |
+| Which notes can go? | [prune-rules](../../skills/prune-rules/SKILL.md) | `node examples/improve/demo.mjs prune` |
+| Where did I leave off? | [recap-work](../../skills/recap-work/SKILL.md) | `node examples/improve/demo.mjs recall` |
 
 ## Try
 
@@ -33,7 +33,7 @@ All examples are invented. The demo writes to a new temporary folder and prints 
 - **A tool** suits a check you will repeat. Run any file in `tools/improve/` with `--help`.
 - **Your project's own tests** are better than the verify tool when they can already observe the result.
 
-`reflect` handles one task. `correct` needs a pattern across tasks. `benchmark-checklist` judges one claim. `hillclimb` runs a series of experiments.
+`capture-lesson` handles one task. `prevent-mistakes` needs a pattern across tasks. `audit-benchmark` judges one claim. `tune-metric` runs a series of experiments.
 
 ## A good and a bad check
 

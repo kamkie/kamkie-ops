@@ -21,7 +21,7 @@ For work that crosses repositories, follow one example from the code that produc
 | Repeat a check or diagnose a failure | [Runbooks](docs/options/runbooks.md) |
 | Find the right worktree or pick up an investigation | [Local state and run records](docs/options/state.md) |
 | Resolve an open design question | [Design interviews](docs/options/design.md) |
-| Find a skill for a specific piece of work | [Skill portfolio](docs/options/portfolio.md) |
+| Find a skill for a specific piece of work | [Skill portfolio](docs/options/portfolio.md) · [Skill names](docs/options/skill-names.md) |
 | Follow a worked task from start to finish | [Recipes](docs/options/recipes.md) |
 | Compare review approaches | [Review lab](docs/options/review-lab.md) |
 | Decide which advice to adopt or reject | [Practices](docs/options/practices.md) · [Rejected ideas and alternatives](practices/REJECTED.md) |

@@ -85,9 +85,9 @@ export function presets(items) {
   const starter = ['templates/project.md', 'guides/export-compatibility.md', 'runbooks/check-export-compatibility']
   const choices = { starter: starter.filter(id => all.includes(id)) }
   for (const [area, ids] of Object.entries({
-    troubleshoot: ['skills/reproduce-bug', 'skills/fix-regression', 'skills/verify-contract'],
-    design: ['skills/grill-me-with-docs', 'skills/shape-intent', 'templates/intent', 'workflows/short.md', 'workflows/full.md'],
-    delivery: ['skills/review-change', 'skills/ship-change', 'skills/watch-ci', 'skills/verify-rollout']
+    troubleshoot: ['skills/reproduce-bug', 'skills/fix-regression', 'skills/check-compatibility'],
+    design: ['skills/design-interview', 'skills/draft-intent', 'templates/intent', 'workflows/short.md', 'workflows/full.md'],
+    delivery: ['skills/review-diff', 'skills/ship-change', 'skills/watch-ci', 'skills/verify-rollout']
   })) {
     const available = ids.filter(id => all.includes(id))
     if (available.length) choices[area] = available
