@@ -29,6 +29,21 @@ test('Windows npm and generated shims pass literal arguments to Node', { skip: p
   }
 })
 
+test('Windows shims choose their own CLI when npm is declared before npx', { skip: process.platform !== 'win32' }, async t => {
+  const cwd = mkdtempSync(path.join(os.tmpdir(), 'dual npm shims '))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  const declarations = 'SET "NPM_CLI_JS=%~dp0\\npm-cli.js"\r\nSET "NPX_CLI_JS=%~dp0\\npx-cli.js"\r\n'
+  for (const cli of ['npm', 'npx']) {
+    writeFileSync(path.join(cwd, cli + '-cli.js'), `console.log('${cli}')`)
+    writeFileSync(path.join(cwd, cli + '.cmd'), declarations + `"%NODE_EXE%" "%${cli.toUpperCase()}_CLI_JS%" %*`)
+    for (const name of [cli, path.join(cwd, cli + '.cmd')]) {
+      const result = await execute([name, 'tool'], { cwd, env: { PATH: cwd } })
+      assert.equal(result.code, 0, result.error || result.stderr)
+      assert.equal(result.stdout.trim(), cli)
+    }
+  }
+})
+
 test('rank-sum values match known exact results', () => {
   assert.ok(Math.abs(rankSumP([1, 2, 3, 4, 5], [6, 7, 8, 9, 10]) - 2 / 252) < 1e-12)
   assert.equal(rankSumP([5, 5, 5], [5, 5, 5]), 1)
