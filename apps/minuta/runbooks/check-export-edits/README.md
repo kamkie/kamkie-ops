@@ -22,6 +22,8 @@ The export tests write to `_scratch`, so create it first. Expect every test to p
 
 ## Try it by hand
 
+A development build opens the same meetings and settings as your installed Minuta. Use an invented **Private meeting**, so editing its notes sends nothing to a provider, and leave your real meetings closed.
+
 1. Build your change, close any other Minuta window and open an invented meeting that has a saved `Minuta.md`. **Meeting files** opens its folder. Keep a copy of the file.
 2. In your editor, change one sentence in the summary and save.
 3. In Minuta, change **My notes**. Reopen `Minuta.md`.

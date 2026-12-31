@@ -26,10 +26,10 @@ Expect `Restore: B` and `Keep: A, C`. The second command writes a new file and l
 Now try a case that must stop. In [edited.json](edited.json), someone changed A after the snapshot.
 
 ```sh
-node apps/day-log/runbooks/restore-snapshot/run.mjs --current apps/day-log/runbooks/restore-snapshot/edited.json
+node apps/day-log/runbooks/restore-snapshot/run.mjs --current apps/day-log/runbooks/restore-snapshot/edited.json --snapshot apps/day-log/runbooks/restore-snapshot/snapshot.json
 ```
 
-It names A, exits with code 1 and writes nothing. To use your own files, pass both `--current` and `--snapshot`.
+It names A, exits with code 1 and writes nothing. To use your own files, pass both `--current` and `--snapshot`. The script stops if you give only one, so your entries never mix with the example ones.
 
 ## Stop if
 

@@ -2,7 +2,7 @@
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { check, checkLinks, convert, differences, find, generate, inside, load } from './catalog.mjs'
+import { check, checkLinks, convert, differences, find, generate, inside, load, visible } from './catalog.mjs'
 
 const usage = `Usage: node tools/catalog/cli.mjs <command> [options]
 
@@ -68,15 +68,16 @@ async function main() {
 
   const catalog = await load(root, values)
   if (command === 'list') {
-    print(catalog, [
-      ...catalog.apps.map(app => `${app.key}\t${app.path ?? `apps/${app.key}/README.md`}`),
-      ...catalog.references.map(item => `${item.id}\t${item.path}`)
+    const shown = visible(root, catalog)
+    print(shown, [
+      ...shown.apps.map(app => `${app.key}\t${app.path ?? `apps/${app.key}/README.md`}`),
+      ...shown.references.map(item => `${item.id}\t${item.path}`)
     ].join('\n'))
     return 0
   }
   if (command === 'convert') {
     const files = convert(root, catalog, args[0])
-    print(files, `Wrote:\n${files.join('\n')}\nNext: put the catalog markers in ${catalog.index} and run generate.`)
+    print(files, `Wrote:\n${files.join('\n')}\nNext: give the app table its own section in ${catalog.index}, as docs/options/apps.md shows, and run generate.`)
     return 0
   }
   if (command === 'generate') {

@@ -1,6 +1,6 @@
 // Finds apps and checks that the index, descriptors and links agree.
-// Reads names and paths only. Folders called _private are never opened.
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+// Every path is checked with isPublic before it is opened or shown.
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -9,13 +9,29 @@ export const END = '<!-- catalog:end -->'
 export const CONFIG = 'apps/catalog.json'
 export const CENTRAL = 'apps/apps.json'
 const KEY = /^[a-z0-9]+(-[a-z0-9]+)*$/
-const PRIVATE = /(^|\/)_private(\/|$)|^local(\/|$)/
+const PRIVATE = /(^|\/)(_private|node_modules|\.git|\.env(\.[^/]*)?)(\/|$)|^(local|\.tmp)(\/|$)/i
 
 const fold = text => text.toLowerCase()
 const squash = text => fold(text).replace(/[^\p{L}\p{N}]/gu, '')
 const doorOf = app => app.path ?? `apps/${app.key}/README.md`
-const read = (root, path) => readFileSync(join(root, path), 'utf8').replace(/\r\n/g, '\n')
-const isFile = (root, path) => existsSync(join(root, path)) && statSync(join(root, path)).isFile()
+
+// False for ignored state and anything outside this home, including a link or
+// an alternative Windows spelling that leads there.
+export function isPublic(root, path) {
+  const allowed = value => {
+    const clean = posix.normalize(value.replaceAll('\\', '/'))
+    return !isAbsolute(clean) && !/^([a-z]:|\.\.(\/|$))/i.test(clean) && !PRIVATE.test(clean)
+  }
+  if (typeof path !== 'string' || !allowed(path)) return false
+  const full = join(root, path)
+  return !existsSync(full) || allowed(relative(realpathSync.native(root), realpathSync.native(full)) || '.')
+}
+
+function read(root, path) {
+  if (!isPublic(root, path)) throw Error('Stopped before reading a private path or one outside this home.')
+  return readFileSync(join(root, path), 'utf8').replace(/\r\n/g, '\n')
+}
+const isFile = (root, path) => isPublic(root, path) && existsSync(join(root, path)) && statSync(join(root, path)).isFile()
 
 function folders(root, path) {
   if (!existsSync(join(root, path))) return []
@@ -125,6 +141,7 @@ export async function load(root, options = {}) {
   const settings = config(root)
   const source = options.source ?? settings.source ?? 'handwritten'
   const index = options.index ?? settings.index ?? 'CATALOG.md'
+  if (!isPublic(root, index)) throw Error('The index must be a public file in this home.')
   let apps
   let extra = settings.references ?? []
   if (Object.hasOwn(readers, source)) {
@@ -139,7 +156,7 @@ export async function load(root, options = {}) {
   }
   if (!Array.isArray(apps)) throw Error(`Source "${source}" did not supply a list of apps.`)
   const domains = !existsSync(join(root, 'domains')) ? [] : readdirSync(join(root, 'domains'))
-    .filter(name => name.endsWith('.md') && name !== 'README.md').sort()
+    .filter(name => name.endsWith('.md') && name !== 'README.md' && isFile(root, `domains/${name}`)).sort()
     .map(name => ({ id: `domain:${name.slice(0, -3)}`, title: facts(root, `domains/${name}`).title, path: `domains/${name}` }))
   return {
     source, index,
@@ -157,7 +174,17 @@ export function runbooks(root, key) {
   return folders(root, `apps/${key}/runbooks`).map(name => `apps/${key}/runbooks/${name}/README.md`)
 }
 
-export function find(root, catalog, name) {
+// Leave out entries whose page is private. The check still reports them.
+export function visible(root, catalog) {
+  return {
+    ...catalog,
+    apps: catalog.apps.filter(app => isPublic(root, doorOf(app))),
+    references: catalog.references.filter(item => isPublic(root, item.path))
+  }
+}
+
+export function find(root, everything, name) {
+  const catalog = visible(root, everything)
   const wanted = fold(name.trim())
   const matches = catalog.apps.filter(app => [app.key, ...app.aliases].some(known => fold(known) === wanted))
   if (matches.length > 1) {
@@ -182,7 +209,7 @@ export function find(root, catalog, name) {
 
   // Broader systems and shared guides keep their ordinary paths.
   const path = posix.normalize(name.trim().replaceAll('\\', '/')).replace(/^\.\//, '')
-  if (!isAbsolute(path) && !path.startsWith('..') && !PRIVATE.test(path) && isFile(root, path)) {
+  if (isFile(root, path)) {
     return { kind: 'document', path }
   }
   const near = catalog.apps.filter(app => [app.key, app.title, ...app.aliases].some(known => squash(known) === squash(name)))
@@ -201,6 +228,9 @@ export function render(catalog) {
 }
 
 export function generate(root, catalog, { check = false } = {}) {
+  if (!isPublic(root, catalog.index)) throw Error('The index must be a public file in this home.')
+  const lost = catalog.apps.filter(app => !isFile(root, doorOf(app))).map(app => app.key)
+  if (lost.length && !check) throw Error(`Nothing written. No public page for: ${lost.join(', ')}. Remove the entry or restore the page.`)
   const raw = isFile(root, catalog.index) ? readFileSync(join(root, catalog.index), 'utf8') : ''
   const from = raw.indexOf(START)
   const to = raw.indexOf(END)
@@ -225,6 +255,7 @@ export function convert(root, catalog, target) {
       files.set(`apps/${key}/app.json`, rest)
     }
   }
+  if ([...files.keys()].some(path => !isPublic(root, path))) throw Error('Nothing written. An app key leads outside the public app folders.')
   if (!files.size) throw Error('Choose central or per-app, with at least one app to convert.')
   const taken = [...files.keys()].filter(path => existsSync(join(root, path)))
   if (taken.length) throw Error(`Nothing written. These files already exist: ${taken.join(', ')}`)
@@ -239,10 +270,11 @@ export function convert(root, catalog, target) {
 // --- Checks -------------------------------------------------------------------
 
 function markdown(root, path) {
+  if (!isPublic(root, path)) return []
   if (isFile(root, path)) return path.endsWith('.md') ? [path] : []
   if (!existsSync(join(root, path))) return []
   return readdirSync(join(root, path), { withFileTypes: true })
-    .filter(entry => !/^(_private|node_modules|\..*)$/.test(entry.name))
+    .filter(entry => !entry.name.startsWith('.'))
     .flatMap(entry => entry.isDirectory() || entry.name.endsWith('.md') ? markdown(root, posix.join(path, entry.name)) : [])
 }
 
@@ -259,7 +291,8 @@ function exact(root, path) {
 }
 
 export function checkLinks(root, paths) {
-  const problems = []
+  const problems = paths.filter(path => !isPublic(root, path))
+    .map(() => ({ message: 'A requested path is private or outside this home, so it was not read.' }))
   for (const file of new Set(paths.flatMap(path => markdown(root, path)))) {
     for (const { target, line } of links(read(root, file))) {
       const add = message => problems.push({ file, line, message })
@@ -274,7 +307,7 @@ export function checkLinks(root, paths) {
       }
       const full = path ? posix.normalize(posix.join(posix.dirname(file), path)) : file
       if (path.startsWith('/') || full.startsWith('..')) add(`link leaves the repository: ${target}`)
-      else if (PRIVATE.test(full)) add(`link points to ignored private state: ${target}`)
+      else if (!isPublic(root, full)) add(`link points to ignored private state: ${target}`)
       else {
         const state = exact(root, full)
         if (state === 'missing') add(`broken link: ${target}`)
@@ -306,6 +339,10 @@ export async function check(root, options = {}) {
       else names.set(fold(name), app.key)
     }
     const door = doorOf(app)
+    if (!isPublic(root, door)) {
+      add(origin, `${app.key} points to a private page or one outside this home`)
+      continue
+    }
     if (!isFile(root, door)) {
       add(origin, `${app.key} has no front door at ${door}`)
       continue
@@ -351,7 +388,8 @@ export async function check(root, options = {}) {
     if (!/^[a-z]+:\S+$/.test(item.id ?? '')) add(origin, `reference "${item.id}" needs a typed id such as domain:reporting`)
     if (ids.has(item.id)) add(origin, `reference ${item.id} appears twice`)
     ids.add(item.id)
-    if (!item.path || exact(root, item.path) !== 'ok') add(origin, `reference ${item.id} points to a missing path: ${item.path}`)
+    if (item.path && !isPublic(root, item.path)) add(origin, `reference ${item.id} points to a private path or one outside this home`)
+    else if (!item.path || exact(root, item.path) !== 'ok') add(origin, `reference ${item.id} points to a missing path: ${item.path}`)
   }
 
   problems.push(...checkLinks(root, [...(adapter ? [] : [catalog.index]), ...(options.links ?? DEFAULT_LINKS)]))

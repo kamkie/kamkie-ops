@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -155,6 +155,75 @@ test('private files are never read, and a leftover private folder is only a note
   const { problems, notes } = await check(root)
   assert.deepEqual(problems, [])
   assert.deepEqual(notes, ['apps/seed_box holds only private state. Reconcile it with the app that used this name.'])
+})
+
+test('no route reads or shows private paths', async t => {
+  const { root, write } = home(t)
+  const secret = '# Secret title\n[internal](invented-client.md)\n'
+  const hidden = ['apps/parcel-desk/_private/context.md', '_private/runs/1/note.md', 'local/overrides/note.md', '.tmp/note.md', 'node_modules/x/note.md']
+  for (const path of hidden) write(path, secret)
+  // A folder link with an innocent name must not become a way in.
+  symlinkSync(join(root, '_private'), join(root, 'shared'), 'junction')
+  const spellings = [...hidden, './apps/../_private/runs/1/note.md', '_PRIVATE/runs/1/note.md', '_private\\runs\\1\\note.md',
+    'shared/runs/1/note.md', '../outside.md', join(root, '_private/runs/1/note.md')]
+  for (const path of spellings) {
+    const problems = checkLinks(root, [path])
+    assert.equal(problems.length, 1, path)
+    assert.match(problems[0].message, /was not read/)
+    assert.doesNotMatch(JSON.stringify(problems), /invented-client/)
+    assert.equal(find(root, await load(root), path).kind, 'missing', path)
+    await assert.rejects(load(root, { index: path }), /index must be a public file/, path)
+  }
+  assert.deepEqual(checkLinks(root, ['.']), [])
+
+  for (const path of spellings) {
+    write('apps/catalog.json', JSON.stringify({ references: [{ id: 'note:one', title: 'One', path }] }))
+    assert.equal(find(root, await load(root), 'note:one').kind, 'missing', path)
+    assert.deepEqual(await messages(root), ['CATALOG.md: reference note:one points to a private path or one outside this home'])
+    write('adapter.mjs', `export const load = () => (${JSON.stringify({ apps: [{ key: 'hidden', title: 'Hidden', question: 'x', path }] })})`)
+    // A fresh process avoids the module cache.
+    for (const args of [['list'], ['find', 'hidden'], ['check']]) {
+      const { stdout, stderr } = run(...args, '--source', './adapter.mjs', '--root', root)
+      assert.doesNotMatch(stdout + stderr, /note\.md|outside\.md|invented-client|Secret title/, `${args} ${path}`)
+    }
+  }
+})
+
+test('going back to a handwritten list keeps typed references', async t => {
+  const { root, read, write } = home(t)
+  const references = [{ id: 'guide:days', title: 'Days', path: 'domains/deliveries.md' }]
+  write('apps/catalog.json', JSON.stringify({ references }))
+  rmSync(join(root, 'apps/apps.json'))
+  convert(root, await load(root), 'central')
+  write('CATALOG.md', '# Apps\n\n## Find an app\n\n<!-- catalog:start -->\n<!-- catalog:end -->\n\n## Find another owner\n\n| What are you changing? | Start here |\n| --- | --- |\n| Delivery days | [Rule](domains/deliveries.md) |\n')
+  generate(root, await load(root))
+  assert.deepEqual(await messages(root), [])
+  for (const table of read('CATALOG.md').split(/^## .*$/m).slice(1)) {
+    assert.match(table.replace(/<!--.*-->\n/g, '').trim(), /^\|[^\n]+\n\| --- \| --- \|\n(\|[^\n]+\n?)+$/)
+  }
+
+  const { source, ...rest } = JSON.parse(read('apps/catalog.json'))
+  assert.equal(source, 'central')
+  write('apps/catalog.json', JSON.stringify(rest))
+  rmSync(join(root, 'apps/apps.json'))
+  write('CATALOG.md', read('CATALOG.md').replace(/<!--.*-->\n/g, ''))
+  assert.deepEqual(await messages(root), [])
+  assert.equal(find(root, await load(root), 'guide:days').path, 'domains/deliveries.md')
+  assert.equal((await load(root)).apps.length, 2)
+})
+
+test('removing an app from a central list needs its entry removed too', async t => {
+  const { root, read, write } = home(t)
+  const options = { source: 'central', index: 'GENERATED.md' }
+  rmSync(join(root, 'apps/seed-box'), { recursive: true })
+  const before = read('GENERATED.md')
+  const stale = await load(root, options)
+  assert.throws(() => generate(root, stale), /No public page for: seed-box/)
+  assert.equal(read('GENERATED.md'), before)
+  const { apps } = JSON.parse(read('apps/apps.json'))
+  write('apps/apps.json', JSON.stringify({ apps: apps.filter(app => app.key !== 'seed-box') }))
+  generate(root, await load(root, options))
+  assert.doesNotMatch(read('GENERATED.md'), /seed-box/i)
 })
 
 test('extra references need a typed id and an existing path', async t => {

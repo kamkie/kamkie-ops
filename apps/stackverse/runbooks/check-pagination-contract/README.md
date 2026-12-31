@@ -4,28 +4,47 @@ Version 1 of the bookmark list uses page numbers. Version 2 uses a cursor, so a 
 
 **You need** a Stackverse checkout, Docker, Node.js with Yarn through Corepack, and the toolchain of the backend you are testing. The example uses the [Go backend](https://github.com/kamkie/stackverse/blob/main/backends/go/README.md). Ports 5432, 8080 and 8180 must be free.
 
-The tests create bookmarks. The commands below use a separate Compose project, so the database you normally use stays untouched. Check that `BACKEND_URL` and `KEYCLOAK_URL` are unset, or the tests will write to whatever they point to.
+**The tests create bookmarks, so check where they will go.** A separate Compose project isolates only the containers. The backend follows `DB_HOST` and the other `DB_*` settings, and the tests follow `BACKEND_URL` and `KEYCLOAK_URL`. A value left in your shell could send test data to another database. The steps below clear or set each of these in shells you close afterwards.
 
 ## Run it
 
-In the first terminal, from the root of the checkout:
+Use Bash or PowerShell for both terminals, starting each from the root of the checkout.
+
+### Terminal 1: database and backend
+
+The project name is new each time. The backend starts only if the database and Keycloak started.
 
 ```sh
-docker compose -p stackverse-pagination-check up -d --wait postgres keycloak
-cd backends/go
-go run ./cmd/backend
-```
-
-In a second terminal, from the root of the checkout, wait until <http://localhost:8080/readyz> answers. Then run one of these.
-
-```sh
-./scripts/conformance.sh -g pagination
+bash --noprofile --norc
+unset DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD PORT OIDC_ISSUER_URI OIDC_JWKS_URI SEED_MESSAGES_DIR
+project="stackverse-pagination-$(date +%s)-$$"
+docker compose -f compose.yaml -p "$project" up -d --wait postgres keycloak && (cd backends/go && go run ./cmd/backend)
 ```
 
 ```powershell
-./scripts/conformance.ps1 -g pagination
+pwsh -NoProfile
+'DB_HOST','DB_PORT','DB_NAME','DB_USER','DB_PASSWORD','PORT','OIDC_ISSUER_URI','OIDC_JWKS_URI','SEED_MESSAGES_DIR' | ForEach-Object { Remove-Item "Env:$_" -ErrorAction Ignore }
+$project = "stackverse-pagination-$([guid]::NewGuid().ToString('N'))"
+docker compose -f compose.yaml -p $project up -d --wait postgres keycloak && Push-Location backends/go && go run ./cmd/backend
 ```
 
+If a port is taken, stop here and go to [Clean up](#clean-up). Another Stackverse may be using it. Continue only while this backend is still running in terminal 1. An answer on port 8080 alone could come from a different one.
+
+### Terminal 2: tests
+
+Wait until <http://localhost:8080/readyz> answers.
+
+```sh
+BACKEND_URL=http://localhost:8080 KEYCLOAK_URL=http://localhost:8180 ./scripts/conformance.sh -g pagination
+```
+
+```powershell
+pwsh -NoProfile
+$env:BACKEND_URL = 'http://localhost:8080'
+$env:KEYCLOAK_URL = 'http://localhost:8180'
+./scripts/conformance.ps1 -g pagination
+exit
+```
 Expect seven passing tests.
 
 ## Read a failure
@@ -42,14 +61,19 @@ Before changing a test, run the same command against a second backend. If that o
 
 ## Clean up
 
-Stop the backend with Ctrl+C. Then remove the containers and the database made for this check.
+In terminal 1, stop the backend with Ctrl+C. Then remove the containers and the database made for this check, and close the shell.
 
 ```sh
-docker compose -p stackverse-pagination-check down -v
+docker compose -f compose.yaml -p "${project:?Set the project name first}" down -v
+exit
 ```
 
-`-v` deletes data. Keep the `-p` name, or the command will remove your usual Stackverse database.
+```powershell
+if ($project) { Set-Location (git rev-parse --show-toplevel); docker compose -f compose.yaml -p $project down -v } else { 'Set $project first' }
+exit
+```
 
-Last run: December 31, 2026, Go backend on Windows, at [ece54a8](https://github.com/kamkie/stackverse/tree/ece54a88c0b6fcdf2b0badd7f42b3ff558570f88). Seven tests passed.
+`-v` deletes data. Without the project name, Compose would choose your usual Stackverse database, so both commands stop if the name is missing. If you closed the shell, find the name with `docker compose ls --all`.
+Last run: December 31, 2026, Go backend on Windows, at [ece54a8](https://github.com/kamkie/stackverse/tree/ece54a88c0b6fcdf2b0badd7f42b3ff558570f88). Seven tests passed from PowerShell and from Git Bash. Both runs started with `DB_*`, `PORT`, OIDC and test URL settings pointing elsewhere, and a second database on port 15432 stayed empty.
 
 [Stackverse](../../README.md)

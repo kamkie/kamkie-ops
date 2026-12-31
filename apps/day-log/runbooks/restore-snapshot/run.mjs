@@ -24,6 +24,9 @@ function entriesFrom(path) {
 function main() {
   const text = { type: 'string' }
   const { values } = parseArgs({ options: { current: text, snapshot: text, out: text } })
+  if ((values.current === undefined) !== (values.snapshot === undefined)) {
+    throw Error('Pass --current and --snapshot together. Leave both out to use the example files.')
+  }
   const result = plan(entriesFrom(values.current ?? beside('current.json')), entriesFrom(values.snapshot ?? beside('snapshot.json')))
   if (result.conflicts.length) {
     throw Error(`Stopped. These entries changed after the snapshot: ${result.conflicts.join(', ')}. Ask the author which version to keep.`)

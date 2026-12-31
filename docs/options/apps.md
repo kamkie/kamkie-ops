@@ -38,16 +38,26 @@ The [examples](../../examples/catalog/README.md) show all four with the same com
 ### Switch to a generated list
 
 1. Run `node tools/catalog/cli.mjs convert per-app`, or `convert central`. It copies what your pages already say and records the choice in `apps/catalog.json`. It never overwrites a descriptor.
-2. In `CATALOG.md`, replace the rows for your apps with these two lines. Text outside them stays yours.
+2. In `CATALOG.md`, give the generated table its own section. Move the app rows out of the old table and keep that table's heading, header and other rows together. The result looks like this:
 
-   ```text
+   ```markdown
+   ## Find an app
+
    <!-- catalog:start -->
    <!-- catalog:end -->
+
+   ## Find another owner
+
+   | What are you changing? | Start here |
+   | --- | --- |
+   | Shared engineering practices and the project starter | [kamkie-ops](README.md) |
    ```
+
+   `generate` writes a complete table, with its header, between the two markers. Everything outside them stays yours.
 
 3. Run `node tools/catalog/cli.mjs generate`, then `check`. After each later change, run both again.
 
-To go back, delete `apps/catalog.json` and the descriptors, then remove the two marker lines. The generated table is ordinary Markdown and becomes your handwritten one.
+To go back, remove only `"source"` from `apps/catalog.json`. Keep the file if it holds anything else, such as the typed `references` described below. Delete the descriptors: `apps/apps.json`, or each `apps/<key>/app.json`. Then remove the two marker lines. The generated table is already complete and becomes your handwritten one. Run `check` to confirm.
 
 ### Use an adapter
 
@@ -59,7 +69,7 @@ Copy [templates/app](../../templates/app/README.md) to `apps/<key>/`, fill in th
 
 Once people use a key, keep it. If you must rename one, move the folder and put the old key on the `Also known as` line. The checker stops if two apps claim the same name, including names that differ only in letter case.
 
-Some pages have no app, such as a shared database or a rule like [what a report's dates mean](../../domains/reporting.md). Put them in `domains/` or link to them where they are. To give another page a typed name, list it in `apps/catalog.json`:
+Some pages have no app, such as a shared database or a rule like [what a report's dates mean](../../domains/reporting.md). Put them in `domains/` or link to them where they are. To give another page a typed name, add it to `apps/catalog.json`, next to any settings already there:
 
 ```json
 { "references": [{ "id": "guide:exports", "title": "Exports", "path": "guides/export-compatibility.md" }] }
@@ -107,7 +117,7 @@ Also known as: `day_log`
 
 ### Remove the example
 
-Delete `apps/day-log/`, `domains/reporting.md` and `tests/apps-day-log.test.mjs`. Remove the Day Log row from `CATALOG.md` and the links to these pages in `START.md` and this guide. If you generate the list, run `generate`. Then run `check`, which names any link you missed. If you keep Day Log private notes, they are inside `apps/day-log/_private/`. Move them first, because deleting the folder deletes them too.
+Delete `apps/day-log/`, `domains/reporting.md` and `tests/apps-day-log.test.mjs`. Remove the Day Log row from `CATALOG.md` and the links to these pages in `START.md` and this guide. With a central list, also delete the `day-log` entry from `apps/apps.json`. If you generate the list, run `generate`. Then run `check`, which names any link you missed. If you keep Day Log private notes, they are inside `apps/day-log/_private/`. Move them first, because deleting the folder deletes them too.
 
 ### Remove the tool
 
@@ -115,7 +125,7 @@ Delete `tools/catalog/`, `examples/catalog/`, `tests/apps-catalog.test.mjs` and 
 
 ### Remove an app
 
-Move anything you need out of its `_private/` folder, then delete `apps/<key>/` and its catalog row.
+Move anything you need out of its `_private/` folder, then delete `apps/<key>/`. For a handwritten list, delete its catalog row. For a central list, delete its entry from `apps/apps.json` and run `generate`. For per-app files, just run `generate`. Finish with `check`.
 
 ## Where these ideas come from
 
