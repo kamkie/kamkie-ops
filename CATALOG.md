@@ -13,6 +13,22 @@
 
 For work that crosses repositories, follow one example from the code that produces the data to the code that consumes it. Check each project's documentation for the contract it owns. If the project is missing here, start with the [public repository list](https://github.com/kamkie?tab=repositories).
 
+## Choose by task
+
+| What do you need? | Start here |
+| --- | --- |
+| Choose a catalog layout and look up previous app names | [Find an app](docs/options/apps.md) |
+| Repeat a check or diagnose a failure | [Runbooks](docs/options/runbooks.md) |
+| Find the right worktree or pick up an investigation | [Local state and run records](docs/options/state.md) |
+| Resolve an open design question | [Design interviews](docs/options/design.md) |
+| Find a skill for a specific piece of work | [Skill portfolio](docs/options/portfolio.md) |
+| Follow a worked task from start to finish | [Recipes](docs/options/recipes.md) |
+| Compare review approaches | [Review lab](docs/options/review-lab.md) |
+| Decide which advice to adopt or reject | [Practices](docs/options/practices.md) · [Rejected ideas and alternatives](practices/REJECTED.md) |
+| Turn repeated friction into a tested change | [Improvement](docs/options/improve.md) |
+| Adapt guidance to a project or a client | [Profiles](docs/options/profiles.md) |
+| Make a smaller collection | [Picker](docs/options/picker.md) |
+
 ## Find a guide
 
 Start with the question you need to answer. Use the project's own instructions for the supported versions, commands and review process.

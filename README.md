@@ -4,6 +4,8 @@
 
 Start in the project when you know where the work belongs. Start here when a change crosses repositories or you need to find the owner. In either case, the project supplies the build commands, tests and delivery rules.
 
+[Try the five-minute export check](START.md) · [Pick what to keep](docs/options/picker.md) · [Compare good and bad practices](docs/options/practices.md) · [See rejected ideas](practices/REJECTED.md)
+
 ## What that looks like
 
 A contributor asks, “I fixed the export. How do I show that older clients still work?”

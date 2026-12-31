@@ -28,7 +28,7 @@ test('skill entries identify themselves in front matter', () => {
 })
 
 function prose(file) {
-  return read(file).replace(/^```[^\n]*\n[\s\S]*?^```[ \t]*\r?$/gm, '').replace(/`[^`\n]*`/g, '')
+  return read(file).replace(/^ *(\x60{3,}|~{3,})[^\n]*\n[\s\S]*?^ *\1[ \t]*\r?$/gm, '').replace(/`[^`\n]*`/g, '')
 }
 
 function hasHeading(file, anchor) {
