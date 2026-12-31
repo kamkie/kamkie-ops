@@ -1,0 +1,3 @@
+{
+  "change": "Compare bookings by their first free day\n\nUse one half-open interval for both questions so the two functions cannot disagree about the last day."
+}

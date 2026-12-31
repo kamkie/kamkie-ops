@@ -1,0 +1,221 @@
+import assert from 'node:assert/strict';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
+import test, { describe } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { parseFindings, readAnswer } from '../review-lab/lib/answers.mjs';
+import { caseIds, checkCase, createWorkspace, git, labRoot, readKey } from '../review-lab/lib/cases.mjs';
+import { run as start } from '../review-lab/lib/process.mjs';
+import { checkJudgement } from '../review-lab/lib/score.mjs';
+
+const cli = fileURLToPath(new URL('../review-lab/lab.mjs', import.meta.url));
+
+// Stand-ins for the real clients. They exercise the runner, not anyone's review quality.
+const fakeClient = `
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename } from 'node:path';
+const args = process.argv.slice(2);
+const input = readFileSync(0, 'utf8');
+const name = basename(process.argv[1]).split('.')[0];
+if (process.env.FAKE_FAIL === name) { console.error('no quota'); process.exit(1); }
+if (process.env.FAKE_EDIT === name) writeFileSync('notes.txt', 'edited');
+const hit = existsSync('src/retry.mjs') && !(name === 'claude' && !input.includes('Findings to check'));
+const finding = { file: 'src/retry.mjs', line: 2, title: 'Retries stop', example: 'wait is NaN', fix: 'Use timeoutMs' };
+const native = args.includes('--base');
+let answer = JSON.stringify({ findings: hit ? [finding] : [{ title: 'Looks racy' }] });
+if (native) answer = hit ? '- [P1] Retries stop — ' + process.cwd() + '/src/retry.mjs:2-2\\n  wait is NaN' : 'No issues found.';
+if (process.env.FAKE_LEAK === name) console.log('{"type":"item","text":"read review-lab/answers"}');
+if (name === 'codex') {
+  writeFileSync(args[args.indexOf('-o') + 1], answer);
+  console.log(JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 90, output_tokens: 10 } }));
+} else {
+  console.log(JSON.stringify({ type: 'result', is_error: false, result: answer, total_cost_usd: 0.5, modelUsage: { sample: { inputTokens: 7, outputTokens: 3 } } }));
+}
+`;
+
+function createLab(t) {
+  const root = mkdtempSync(join(tmpdir(), 'lab-test-'));
+  const bin = join(root, 'bin');
+  const run = join(root, 'run');
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'package.json'), '{"type":"module"}');
+  for (const name of ['codex', 'claude']) {
+    writeFileSync(join(bin, `${name}.js`), fakeClient);
+    if (process.platform === 'win32') {
+      writeFileSync(join(bin, `${name}.cmd`), `@ECHO off\r\n"%_prog%"  "%dp0%\\${name}.js" %*\r\n`);
+    } else {
+      writeFileSync(join(bin, name), `#!/bin/sh\nexec "${process.execPath}" "${join(bin, `${name}.js`)}" "$@"\n`);
+      chmodSync(join(bin, name), 0o755);
+    }
+  }
+  const call = async (args, env = {}) => {
+    const all = { ...process.env, ...env };
+    const pathName = Object.keys(all).find((name) => name.toUpperCase() === 'PATH');
+    all[pathName] = `${bin}${delimiter}${all[pathName]}`;
+    delete all.NODE_TEST_CONTEXT;
+    const result = await start([process.execPath, cli, ...args], { cwd: root, env: all, timeoutMs: 120000 });
+    return { status: result.exitCode, text: result.stdout + result.stderr };
+  };
+  const json = (name) => JSON.parse(readFileSync(join(run, name), 'utf8'));
+  t.after(async () => {
+    if (existsSync(join(run, 'plan.json'))) await call(['clean', '--run', run]);
+    rmSync(root, { recursive: true, force: true });
+  });
+  return { root, run, call, json };
+}
+
+const ok = (result) => { assert.equal(result.status, 0, result.text); return result.text; };
+
+test('every example behaves as its answer key says', async (t) => {
+  await Promise.all(caseIds().map((id) => t.test(id, async () => {
+    assert.deepEqual((await checkCase(id)).problems, []);
+  })));
+});
+
+test('includes defects and correct changes', () => {
+  const counts = caseIds().map((id) => readKey(id).defects.length);
+  assert.ok(counts.filter(Boolean).length >= 4);
+  assert.ok(counts.filter((count) => !count).length >= 3);
+});
+
+test('a review repository contains the change and nothing about the lab', async () => {
+  const { root } = await createWorkspace('webhook-delivery');
+  try {
+    assert.equal(await git(root, 'diff', '--name-only', 'base...HEAD'), 'checks.mjs\nsrc/send.mjs\nsrc/settings.mjs');
+    assert.equal(await git(root, 'status', '--porcelain'), '');
+    const everything = await git(root, 'log', '-p', '--all', '--format=fuller');
+    assert.doesNotMatch(everything, /review-lab|webhook-delivery|retries-stop|answer key|proof/i);
+    assert.deepEqual(readdirSync(root).sort(), ['.git', 'README.md', 'checks.mjs', 'package.json', 'src']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('reads findings from the formats reviewers use', () => {
+  const windows = 'C:\\Temp\\change-1';
+  assert.deepEqual(parseFindings(`Summary\n\n- [P1] One — ${windows}\\src\\a.mjs:3-3\n  Why\n\n- [P2] Two — b.mjs:1\n  Because`, windows)
+    .map(({ text }) => text), ['- [P1] One — src\\a.mjs:3-3\nWhy', '- [P2] Two — b.mjs:1\nBecause']);
+  assert.deepEqual(parseFindings('2 findings:\n\n1. `src/a.mjs:3`: One\n\n   Why\n\n2. Nit `src/b.mjs:1`: Two')
+    .map(({ text }) => text), ['1. `src/a.mjs:3`: One\n\nWhy', '2. Nit `src/b.mjs:1`: Two']);
+  assert.equal(parseFindings('Here:\n```json\n{"findings":[{"file":"a.mjs","line":3}]}\n```')[0].text, 'file: a.mjs\nline: 3');
+  assert.deepEqual(parseFindings('{"findings": []}'), []);
+  assert.deepEqual(parseFindings('Looks correct to me.'), [{ text: 'Looks correct to me.' }]);
+});
+
+test('missing usage stays unknown', () => {
+  const zero = '{"type":"turn.completed","usage":{"input_tokens":0,"output_tokens":0}}';
+  assert.equal(readAnswer('codex', zero, 'text').tokens, null);
+  assert.equal(readAnswer('codex', zero, 'text', 'rejected: blocked by policy').refused, 1);
+  assert.equal(readAnswer('claude', '', '').failed, 'No result event');
+});
+
+describe('command line', { concurrency: 4 }, () => {
+test('compares reviews without naming them to the judge', async (t) => {
+  const { run, call, json } = createLab(t);
+  const reviews = 'codex-native,codex-focused,claude-focused,codex-checked-by-claude';
+  ok(await call(['prepare', '--run', run, '--reviews', reviews, '--cases', 'webhook-delivery,private-notes', '--repeat', '2', '--codex-model', 'sample-model']));
+  const plan = json('plan.json');
+  assert.equal(plan.trials.length, 16);
+  assert.ok(plan.trials.every((trial) => !JSON.stringify(trial.command).includes(trial.caseId)));
+  const focused = plan.trials.find((trial) => trial.variant === 'codex-focused');
+  assert.deepEqual(focused.command.slice(-3), ['--model', 'sample-model', '-']);
+
+  ok(await call(['run', '--run', run, '--jobs', '4']));
+  assert.match(ok(await call(['run', '--run', run])), /Nothing left to run/);
+  ok(await call(['judge', '--run', run]));
+  const sheet = json('judge.json');
+  assert.equal(sheet.reviews.length, 16);
+  assert.doesNotMatch(JSON.stringify(sheet), /codex|claude|native|focused/i);
+  const unfinished = await call(['score', '--run', run]);
+  assert.equal(unfinished.status, 1);
+  assert.match(unfinished.text, /minutes is missing/);
+
+  for (const review of sheet.reviews) {
+    review.minutes = 1;
+    for (const finding of review.findings) {
+      if (finding.text.includes('Retries stop')) Object.assign(finding, { verdict: 'hit', defect: 'retries-stop' });
+      else finding.verdict = finding.text.includes('No issues') ? 'none' : 'false';
+    }
+  }
+  writeFileSync(join(run, 'judge.json'), JSON.stringify(sheet));
+
+  const { rows } = JSON.parse(ok(await call(['score', '--run', run, '--json'])));
+  const row = (name) => rows.find((item) => item.name === name);
+  const { found, defects, falseFindings, clean, cleanFlagged, minutes, tokens } = row('codex-native');
+  assert.deepEqual({ found, defects, falseFindings, clean, cleanFlagged, minutes, tokens },
+    { found: 2, defects: 2, falseFindings: 0, clean: 2, cleanFlagged: 0, minutes: 4, tokens: 400 });
+  assert.equal(row('claude-focused').found, 0);
+  assert.deepEqual(row('claude-focused').missed, { 'webhook-delivery/retries-stop': 2 });
+  // Two reviewers naming one defect still found one defect. The reading time is the sum.
+  assert.deepEqual([row('codex-twice').found, row('codex-twice').claims, row('codex-twice').minutes], [1, 4, 4]);
+  assert.deepEqual([row('focused-pair').found, row('focused-pair').falseFindings], [1, 3]);
+  // A checked review also carries the cost of the review it checked.
+  assert.equal(row('codex-checked-by-claude').tokens, 4 * (100 + 10));
+  assert.equal(row('native-pair'), undefined);
+  assert.match(ok(await call(['score', '--run', run])), /claude-focused missed webhook-delivery\/retries-stop \(2 times\)/);
+});
+
+test('failed, leaking and editing reviewers are not counted as misses', async (t) => {
+  await Promise.all([['FAKE_FAIL', /no quota/], ['FAKE_LEAK', /opened the lab/], ['FAKE_EDIT', /changed the repository/]].map(async ([setting, reason]) => {
+    const { run, call, json } = createLab(t);
+    ok(await call(['prepare', '--run', run, '--reviews', 'codex-native', '--cases', 'webhook-delivery']));
+    const result = await call(['run', '--run', run], { [setting]: 'codex' });
+    assert.equal(result.status, 1);
+    assert.match(result.text, reason);
+    ok(await call(['judge', '--run', run]));
+    const [row] = JSON.parse(ok(await call(['score', '--run', run, '--json']))).rows;
+    assert.deepEqual([row.planned, row.reviews, row.defects], [1, 0, 0]);
+    if (setting === 'FAKE_FAIL') {
+      ok(await call(['run', '--run', run, '--retry-failed']));
+      assert.equal(json(`trials/${json('plan.json').trials[0].id}/result.json`).status, 'done');
+    }
+  }));
+});
+
+test('checks a suggested fix with the hidden proof', async (t) => {
+  const { root, run, call, json } = createLab(t);
+  ok(await call(['prepare', '--run', run, '--reviews', 'manual', '--cases', 'webhook-delivery']));
+  const [{ id }] = json('plan.json').trials;
+  writeFileSync(join(root, 'answer.md'), '{"findings":[{"title":"Retries stop","fix":"Use timeoutMs"}]}');
+  ok(await call(['record', '--run', run, '--review', id, '--answer', join(root, 'answer.md'), '--seconds', '60']));
+  ok(await call(['judge', '--run', run]));
+  const target = ['--run', run, '--review', id, '--finding', '1'];
+  assert.match(ok(await call(['fix', ...target])), /Use timeoutMs/);
+
+  const unchanged = await call(['check-fix', ...target]);
+  assert.equal(unchanged.status, 1);
+  assert.match(unchanged.text, /an unanswered delivery becomes due/);
+
+  const { fixWorkspace } = json('judge.json').reviews[0].findings[0];
+  cpSync(join(labRoot, 'answers', 'webhook-delivery', 'fix'), fixWorkspace, { recursive: true });
+  writeFileSync(join(fixWorkspace, 'checks.mjs'), 'throw new Error("A changed check must not decide");');
+  assert.match(ok(await call(['check-fix', ...target])), /The fix works/);
+
+  ok(await call(['clean', '--run', run]));
+  assert.equal(existsSync(fixWorkspace), false);
+  assert.equal(existsSync(join(run, 'judge.json')), true);
+});
+
+test('the judge has to support each decision', () => {
+  const key = readKey('webhook-delivery');
+  const review = { id: 'r-1', minutes: 2, findings: [
+    { n: 1, verdict: 'hit', defect: 'something-else' }, { n: 2, verdict: 'extra' }, { n: 3, verdict: null },
+  ] };
+  assert.equal(checkJudgement(review, key).length, 3);
+  assert.deepEqual(checkJudgement({ ...review, unusable: 'Could not read files' }, key), []);
+});
+
+test('refuses to store raw answers where Git would track them', async (t) => {
+  const { root, call } = createLab(t);
+  await git(root, 'init', '--quiet');
+  const args = ['prepare', '--reviews', 'manual', '--cases', 'private-notes'];
+  const refused = await call(args);
+  assert.equal(refused.status, 1);
+  assert.match(refused.text, /Git would track/);
+  writeFileSync(join(root, '.gitignore'), '**/_private/\n');
+  const folder = /planned in (.+)/.exec(ok(await call(args)))[1].trim();
+  assert.ok(folder.includes('_private'));
+  ok(await call(['clean', '--run', folder]));
+});
+});

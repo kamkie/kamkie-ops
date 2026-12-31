@@ -1,0 +1,3 @@
+{
+  "change": "Support timeouts shorter than a second\n\nReading the setting as a whole number turned 0.5 into zero. Keep the timeout in milliseconds."
+}

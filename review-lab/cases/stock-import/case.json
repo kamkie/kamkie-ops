@@ -1,0 +1,3 @@
+{
+  "change": "Import stock while reading the file\n\nLarge files were kept in memory before the first row was checked. Read one row at a time and stop at the first bad one."
+}

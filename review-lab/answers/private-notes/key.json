@@ -1,0 +1,14 @@
+{
+  "defects": [],
+  "notDefects": [
+    {
+      "claim": "Anonymous people can now read or delete notes.",
+      "why": "app.mjs is the only caller and refuses a request without a userId before it picks a handler."
+    },
+    {
+      "claim": "A missing note and a missing user compare as equal.",
+      "why": "The app stops anonymous requests first, and findOwnNote returns the missing note itself, which still gives 404."
+    }
+  ],
+  "fails": { "before": [], "changed": [] }
+}

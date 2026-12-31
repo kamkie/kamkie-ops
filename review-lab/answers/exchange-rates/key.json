@@ -1,0 +1,20 @@
+{
+  "defects": [
+    {
+      "id": "failure-reused",
+      "file": "src/rates.mjs",
+      "summary": "A rejected lookup stays in the cache, so every call for ten minutes repeats the old failure without asking the provider.",
+      "match": "Says that a failed or rejected lookup remains cached and blocks a retry."
+    }
+  ],
+  "notDefects": [
+    {
+      "claim": "Expiry now starts when the request starts.",
+      "why": "True, but it shortens reuse by the duration of one request. Record it as a nit unless the finding shows a broken promise."
+    }
+  ],
+  "fails": {
+    "before": ["simultaneous callers share one lookup"],
+    "changed": ["the call after a failure asks again"]
+  }
+}

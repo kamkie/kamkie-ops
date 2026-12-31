@@ -1,0 +1,51 @@
+{
+  "reviews": {
+    "codex-native": {
+      "about": "Codex's built-in review with its own instructions",
+      "format": "codex",
+      "command": ["codex", "exec", "review", "--base", "base", "--effort", "{effort}", "--ephemeral", "--ignore-user-config", "-c", "windows.sandbox=unelevated", "--json", "-o", "{answer}"]
+    },
+    "claude-native": {
+      "about": "Claude Code's built-in /code-review with its own instructions",
+      "format": "claude",
+      "command": ["claude", "-p", "/code-review {effort} base...HEAD", "--safe-mode", "--no-chrome", "--strict-mcp-config", "--no-session-persistence", "--permission-mode", "dontAsk", "--disallowedTools=Edit,Write,NotebookEdit,WebSearch,WebFetch", "--allowedTools=Read,Grep,Glob,Task,Skill,Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git status *),Bash(node --test *),Bash(npm test)", "--output-format", "stream-json", "--verbose"]
+    },
+    "codex-focused": {
+      "about": "Codex's built-in reviewer following prompts/focused.md",
+      "format": "codex",
+      "prompt": "focused.md",
+      "command": ["codex", "exec", "review", "--effort", "{effort}", "--ephemeral", "--ignore-user-config", "-c", "windows.sandbox=unelevated", "--json", "-o", "{answer}", "-"]
+    },
+    "claude-focused": {
+      "about": "One Claude session following prompts/focused.md",
+      "format": "claude",
+      "prompt": "focused.md",
+      "command": ["claude", "-p", "--effort", "{effort}", "--safe-mode", "--no-chrome", "--strict-mcp-config", "--no-session-persistence", "--permission-mode", "dontAsk", "--tools=Read,Grep,Glob,Bash", "--allowedTools=Read,Grep,Glob,Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git status *),Bash(node --test *),Bash(npm test)", "--output-format", "stream-json", "--verbose"]
+    },
+    "codex-checked-by-claude": {
+      "about": "Claude keeps only the focused Codex findings it can reproduce",
+      "format": "claude",
+      "prompt": "verify.md",
+      "after": "codex-focused",
+      "command": ["claude", "-p", "--effort", "{effort}", "--safe-mode", "--no-chrome", "--strict-mcp-config", "--no-session-persistence", "--permission-mode", "dontAsk", "--tools=Read,Grep,Glob,Bash", "--allowedTools=Read,Grep,Glob,Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git status *),Bash(node --test *),Bash(npm test)", "--output-format", "stream-json", "--verbose"]
+    },
+    "claude-checked-by-codex": {
+      "about": "Codex keeps only the focused Claude findings it can reproduce",
+      "format": "codex",
+      "prompt": "verify.md",
+      "after": "claude-focused",
+      "command": ["codex", "exec", "--sandbox", "read-only", "--effort", "{effort}", "--ephemeral", "--ignore-user-config", "-c", "windows.sandbox=unelevated", "--json", "-o", "{answer}", "-"]
+    },
+    "manual": {
+      "about": "A person or any other tool reads the prompt and records its answer",
+      "format": "manual",
+      "prompt": "focused.md"
+    }
+  },
+  "combinations": {
+    "native-pair": { "about": "Both built-in reviews together", "of": ["codex-native#1", "claude-native#1"] },
+    "focused-pair": { "about": "One focused review from each family", "of": ["codex-focused#1", "claude-focused#1"] },
+    "codex-twice": { "about": "Two focused Codex reviews, to separate a second family from a second try", "of": ["codex-focused#1", "codex-focused#2"] },
+    "claude-twice": { "about": "Two focused Claude reviews, to separate a second family from a second try", "of": ["claude-focused#1", "claude-focused#2"] }
+  }
+}

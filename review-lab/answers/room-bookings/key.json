@@ -1,0 +1,18 @@
+{
+  "defects": [],
+  "notDefects": [
+    {
+      "claim": "The last day is no longer included because <= became <.",
+      "why": "The right side is now the following day, so the last day still counts."
+    },
+    {
+      "claim": "Time zones or daylight saving can shift the date.",
+      "why": "Parsing, adding a day and formatting all use UTC."
+    },
+    {
+      "claim": "The changed code has no new test.",
+      "why": "True and worth a nit. Behavior is unchanged, so it is not a defect in this lab."
+    }
+  ],
+  "fails": { "before": [], "changed": [] }
+}

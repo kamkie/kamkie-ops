@@ -1,0 +1,3 @@
+{
+  "change": "Page the feed by timestamp\n\nNew events used to shift the offset, so a reader could see the same event on two pages. Continue from the last timestamp instead."
+}
