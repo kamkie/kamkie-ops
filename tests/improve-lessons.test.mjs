@@ -95,6 +95,7 @@ test('skills are named after their folders and every local link works', () => {
   const own = ['create-app-check', 'update-app-check', 'audit-benchmark', 'capture-lesson', 'prevent-mistakes', 'recap-work', 'tune-metric', 'eval-instructions', 'prune-rules']
   for (const name of own) {
     const file = path.join(root, 'skills', name, 'SKILL.md')
+    if (!existsSync(file)) continue
     const text = readFileSync(file, 'utf8')
     assert.match(text, new RegExp(`^---\\r?\\nname: ${name}\\r?\\ndescription: \\S.+\\r?\\n---`))
     pages.push(file)

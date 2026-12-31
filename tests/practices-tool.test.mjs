@@ -1,7 +1,7 @@
 // The tool, exercised on small invented libraries in temporary folders.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -35,6 +35,36 @@ function library(t, files, { git = true } = {}) {
 }
 
 const problemsIn = (t, files) => loadLibrary(library(t, files, { git: false }).dir).problems.join('\n');
+
+test('verification follows unstaged removals and still reports dangling links', (t) => {
+  const { root } = library(t, {
+    'process/merge-queue.md': card(),
+    'verification/formal-model.md': card({ title: 'Measure flour' }),
+    'verification/keep.md': card({ title: 'Taste the loaf' }),
+  });
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const call = (program, ...args) => {
+    const result = spawnSync(program, args, { cwd: root, env, windowsHide: true, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+  };
+  for (const name of ['tools/verify.mjs', 'tests/integration.test.mjs', '.gitignore']) {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    copyFileSync(new URL('../' + name, import.meta.url), join(root, name));
+  }
+  mkdirSync(join(root, 'skills/example'), { recursive: true });
+  const removed = ['tests/removed.test.mjs', 'skills/example/SKILL.md'];
+  for (const file of removed) writeFileSync(join(root, file), 'removed');
+  writeFileSync(join(root, 'links.md'), '# Links');
+  call('git', 'add', '.');
+  call(process.execPath, cli, 'remove', 'merge-queue', 'formal-model', '--yes', '--root', root);
+  for (const file of removed) rmSync(join(root, file));
+  call(process.execPath, 'tools/verify.mjs');
+  writeFileSync(join(root, 'links.md'), '[gone](skills/example/SKILL.md)');
+  const broken = spawnSync(process.execPath, ['tools/verify.mjs'], { cwd: root, env, encoding: 'utf8', windowsHide: true });
+  assert.equal(broken.status, 1);
+  assert.match(broken.stdout + broken.stderr, /links.md -> skills\/example\/SKILL.md/);
+});
 
 test('reports each kind of mistake in a card', (t) => {
   const cases = [

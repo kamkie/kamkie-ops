@@ -106,7 +106,9 @@ Study folders contain full replies and file copies. Prepared workspaces stay in 
 
 ## Remove
 
-Delete the skill folders you do not want. To remove everything, delete `tools/improve/`, `examples/improve/`, `tests/improve*.test.mjs`, this page and the nine skill folders listed above. Nothing runs in the background or changes settings. If you copied a skill to a client folder, delete that copy too.
+Delete the skill folders you do not want. Remove their links from this page, the skill name list and any remaining guides. Run `npm test` to find leftover references before staging the deletions.
+
+To remove everything, delete `tools/improve/`, `examples/improve/`, `tests/improve*.test.mjs`, this page and the nine skill folders listed above. Nothing runs in the background or changes settings. If you copied a skill to a client folder, delete that copy too.
 
 Keep `lib.mjs` while any tool remains. `climb.mjs` also needs `bench.mjs`.
 

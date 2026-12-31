@@ -1,13 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { lstatSync, readFileSync } from 'node:fs'
 import { join, posix as path } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const cwd = fileURLToPath(new URL('../', import.meta.url))
 const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).split('\0').filter(Boolean)
-const files = new Set(git('ls-files', '-z'))
+const tracked = git('ls-files', '-z')
+const files = new Set(tracked.filter(file => lstatSync(join(cwd, file), { throwIfNoEntry: false })?.isFile()))
 const read = file => readFileSync(join(cwd, file), 'utf8')
 
 test('private run records, context and machine settings stay outside the index', () => {
@@ -15,7 +16,7 @@ test('private run records, context and machine settings stay outside the index',
     '_private/runs/example/record.md', 'apps/day-log/_private/context.md',
     'apps/day-log/_private/runs/example/record.md']
   assert.deepEqual(git('check-ignore', '--', ...paths).join('').trim().split(/\r?\n/), paths)
-  assert.deepEqual([...files].filter(f => /^(?:local|\.tmp)\/|(?:^|\/)_private\//.test(f)), [])
+  assert.deepEqual(tracked.filter(f => /^(?:local|\.tmp)\/|(?:^|\/)_private\//.test(f)), [])
 })
 
 test('skill entries identify themselves in front matter', () => {
