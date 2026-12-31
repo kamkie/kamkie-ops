@@ -1,0 +1,5 @@
+[
+  { "id": "A", "date": "2030-01-30", "text": "Planted beans" },
+  { "id": "B", "date": "2030-01-31", "text": "Watered beans" },
+  { "id": "C", "date": "2030-02-01", "text": "First sprout" }
+]

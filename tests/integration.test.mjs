@@ -51,5 +51,7 @@ test('relative inline Markdown links use tracked targets with matching case', ()
       broken.push(file + ' -> ' + href)
     }
   }
-  assert.deepEqual(broken, [])
+  // The pruning lesson deliberately includes a stale reference for the learner to find.
+  const lesson = 'examples/improve/lessons/notes/old-exporter.md'
+  assert.deepEqual(broken, files.has(lesson) ? [lesson + ' -> setup.md'] : [])
 })

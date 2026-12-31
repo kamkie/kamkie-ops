@@ -1,0 +1,12 @@
+{
+  "files": ["find.mjs"],
+  "harness": ["metric.mjs", "gate.mjs"],
+  "metric": ["node", "metric.mjs"],
+  "gate": ["node", "gate.mjs"],
+  "better": "lower",
+  "target": 2000,
+  "work": 200,
+  "samples": 3,
+  "minGain": 0.05,
+  "minAttempts": 2
+}

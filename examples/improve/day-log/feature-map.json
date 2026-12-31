@@ -1,0 +1,46 @@
+{
+  "app": "day-log",
+  "root": ".",
+  "entry": "export.mjs",
+  "surface": ["node", "{entry}", "features"],
+  "features": [
+    {
+      "id": "export",
+      "goal": "Get every entry from the first date through the last date in a new file.",
+      "source": ["export.mjs", "entries.json"],
+      "cases": [
+        {
+          "id": "both-days",
+          "given": { "report.json": "fixtures/old-report.json" },
+          "run": ["node", "{entry}", "export", "2030-01-30", "2030-01-31", "report.json"],
+          "expect": {
+            "stdout": "Exported",
+            "files": { "report.json": { "written": true, "at": "entries", "pluck": "id", "equals": ["A", "B"] } }
+          }
+        },
+        {
+          "id": "no-entries",
+          "given": { "report.json": "fixtures/old-report.json" },
+          "run": ["node", "{entry}", "export", "2030-03-01", "2030-03-02", "report.json"],
+          "expect": {
+            "files": { "report.json": { "written": true, "at": "entries", "equals": [] } }
+          }
+        },
+        {
+          "id": "reversed-dates",
+          "run": ["node", "{entry}", "export", "2030-01-31", "2030-01-30", "report.json"],
+          "expect": {
+            "exit": 2,
+            "stderr": "must not be after",
+            "files": { "report.json": { "exists": false } }
+          }
+        }
+      ]
+    }
+  ],
+  "knownDefects": [
+    { "entry": "broken/stale.mjs", "breaks": "export/both-days" },
+    { "entry": "broken/last-day.mjs", "breaks": "export/both-days" },
+    { "entry": "broken/skip-empty.mjs", "breaks": "export/no-entries" }
+  ]
+}

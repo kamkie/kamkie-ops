@@ -1,0 +1,7 @@
+{
+  "claim": "The half version is faster than the Set version.",
+  "before": { "run": ["node", "unique.mjs", "set"] },
+  "after": { "run": ["node", "unique.mjs", "half"] },
+  "expect": { "work": 12000, "result": 6000 },
+  "measure": "ms"
+}
