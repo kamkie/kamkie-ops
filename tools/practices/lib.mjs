@@ -8,7 +8,7 @@ export const AREAS = ['workflows', 'development', 'verification', 'architecture'
 export const AUTHORITIES = ['recommendation', 'owner'];
 export const SECTIONS = ['Why it is tempting', 'Bad example', 'Good example', 'Better idea', 'Reconsider when', 'Sources'];
 export const GENERATED = ['REJECTED.md', 'INDEX.md', 'browse.html'];
-const FIELDS = ['title', 'verdict', 'authority', 'why', 'do', 'checked', 'basis', 'related'];
+const FIELDS = ['title', 'verdict', 'authority', 'why', 'do', 'checked', 'basis', 'history', 'related'];
 const REQUIRED = FIELDS.slice(0, 6);
 const SOURCE = /^- \[([^\]]+)\]\((https:\/\/[^\s)]+)\)\. (.+?) <!-- check: (.+?) -->$/;
 

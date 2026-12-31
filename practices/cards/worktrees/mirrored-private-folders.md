@@ -19,7 +19,7 @@ Notes about the export are in `local/apps/day-log/` and also in `apps/day-log/_p
 
 ## Good example
 
-[App context](../../../docs/options/state.md) is in `apps/day-log/_private/context.md` and each run in `apps/day-log/_private/runs/<id>/`. A task across two apps lives in `_private/runs/<id>/`. The `local/` folder holds machine settings and scratch only.
+Context is in `apps/day-log/_private/context.md` and each run in `apps/day-log/_private/runs/<id>/`. A task across two apps lives in `_private/runs/<id>/`. The `local/` folder holds machine settings and scratch only.
 
 ## Better idea
 

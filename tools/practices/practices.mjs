@@ -25,6 +25,8 @@ class UserError extends Error {}
 const options = Object.fromEntries(['verdict', 'area', 'authority', 'search', 'basis', 'root'].map((name) => [name, { type: 'string' }]));
 for (const name of ['json', 'yes', 'force', 'online', 'help']) options[name] = { type: 'boolean' };
 
+const authorityLabel = (card) => (card.authority === 'owner' ? 'owner decision' : 'recommendation');
+
 function load(dir) {
   const { cards, problems } = loadLibrary(dir);
   if (problems.length) throw new UserError(problems.join('\n'));
@@ -72,14 +74,21 @@ function decide(dir, cards, [slug, verdict, ...extra], values, today) {
   const card = cards.find((item) => item.slug === slug);
   if (!card) throw new UserError(`No card named "${slug}"`);
   if (!VERDICTS.includes(verdict)) throw new UserError(`Choose a verdict from ${VERDICTS.join(', ')}`);
-  const basis = values.basis?.trim() ?? `Owner decision recorded ${today}`;
+  const owned = card.authority === 'owner';
+  const changed = verdict !== card.verdict;
+  const basis = values.basis?.trim() ?? (owned && !changed ? card.basis : `Owner decision recorded ${today}`);
   const problem = plainValueProblem(basis);
   if (problem) throw new UserError(`--basis ${problem}`);
+  if (owned && !changed && basis === card.basis) return `${slug}: already ${verdict}, decided by the owner. Basis kept: ${basis}`;
+  // Keep what the new decision replaces, so its reason can still be traced.
+  const replaced = owned || changed ? `${card.verdict}, ${owned ? card.basis : 'recommendation'} (replaced ${today})` : null;
+  const history = [replaced, card.history].filter(Boolean).join('; ') || null;
   const path = join(dir, card.file);
-  writeFileSync(path, setFields(readFileSync(path, 'utf8'), { verdict, authority: 'owner', basis }));
+  writeFileSync(path, setFields(readFileSync(path, 'utf8'), { verdict, authority: 'owner', basis, history }));
   writeAll(dir, load(dir));
-  const reread = verdict === card.verdict ? '' : `\nThe verdict changed from ${card.verdict}. Update the card's "why" and "do" lines if they still argue for the old one.`;
-  return `${slug}: ${verdict}, decided by the owner${reread}`;
+  const trail = `\nBasis: ${basis}${replaced ? `\nKept in history: ${replaced}` : ''}`;
+  const reread = !changed ? '' : `\nThe verdict changed from ${card.verdict}. Update the card's "why" and "do" lines if they still argue for the old one.`;
+  return `${slug}: ${verdict}, decided by the owner${trail}${reread}`;
 }
 
 function remove(dir, cards, slugs, values) {
@@ -91,7 +100,7 @@ function remove(dir, cards, slugs, values) {
   if (!targets.length) return 'No cards match. Nothing was removed.';
   const gone = new Set(targets.map((card) => card.slug));
   const linked = cards.filter((card) => !gone.has(card.slug) && card.related.some((slug) => gone.has(slug)));
-  const plan = [...targets.map((card) => `  remove ${card.file}`), ...linked.map((card) => `  unlink ${card.file}`)].join('\n');
+  const plan = [...targets.map((card) => `  remove ${card.file} (${card.verdict}, ${authorityLabel(card)})`), ...linked.map((card) => `  unlink ${card.file}`)].join('\n');
   const atRisk = [...targets, ...linked].filter((card) => !restorable(dir, card.file));
   const warning = atRisk.length ? `\nGit cannot restore the current text of:\n${atRisk.map((card) => `  ${card.file}`).join('\n')}` : '';
   if (!values.yes) return `Preview, nothing changed:\n${plan}${warning}\nAdd --yes to apply${atRisk.length ? ', and --force to accept the loss above' : ''}.`;
@@ -144,6 +153,10 @@ export async function run(argv, { today = new Date().toISOString().slice(0, 10),
   const { values, positionals: [command, ...rest] } = parsed;
   if (values.help || !command) return USAGE;
   for (const [key, allowed] of Object.entries({ verdict: VERDICTS, area: AREAS, authority: AUTHORITIES })) if (values[key] !== undefined && !allowed.includes(values[key])) throw new UserError(`--${key} must be one of ${allowed.join(', ')}`);
+  if (values.search !== undefined) {
+    values.search = values.search.trim();
+    if (!values.search) throw new UserError('--search needs at least one word. Nothing was changed.');
+  }
   const root = values.root ? resolve(values.root) : fileURLToPath(new URL('../../', import.meta.url));
   const dir = join(root, 'practices');
   if (!['decide', 'remove'].includes(command) && rest.length) throw new UserError(`${command} takes no "${rest[0]}"\n\n${USAGE}`);
@@ -151,7 +164,7 @@ export async function run(argv, { today = new Date().toISOString().slice(0, 10),
     case 'list': {
       const found = load(dir).filter((card) => matchesFilter(card, values));
       if (values.json) return JSON.stringify(found.map(({ slug, area, verdict, authority, title, why, do: action, file }) => ({ slug, area, verdict, authority, title, why, do: action, file })), null, 2);
-      return [...found.map((card) => `${card.verdict.padEnd(6)} ${card.area.padEnd(12)} ${card.slug}\n       ${card.do}`), `${found.length} cards`].join('\n');
+      return [...found.map((card) => `${card.verdict.padEnd(6)} ${authorityLabel(card).padEnd(14)} ${card.area.padEnd(12)} ${card.slug}\n       ${card.do}`), `${found.length} cards`].join('\n');
     }
     case 'check': {
       const cards = load(dir);

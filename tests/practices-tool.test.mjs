@@ -87,7 +87,7 @@ test('check fails until the pages are rebuilt', async (t) => {
 
 test('remove previews first, then deletes, unlinks and rebuilds', async (t) => {
   const { call, dir, read } = library(t, { 'process/bread.md': card(), 'process/soup.md': card({ title: 'Cook soup', extra: 'related: bread, tea\n' }), 'agents/tea.md': card({ title: 'Make tea', extra: 'related: bread\n' }) });
-  assert.match(await call('remove', 'bread'), /Preview, nothing changed:\n {2}remove cards\/process\/bread\.md\n {2}unlink/);
+  assert.match(await call('remove', 'bread'), /Preview, nothing changed:\n {2}remove cards\/process\/bread\.md \(reject, recommendation\)\n {2}unlink/);
   assert.ok(existsSync(join(dir, 'cards/process/bread.md')));
   assert.match(await call('remove', 'bread', '--yes'), /Removed 1\. 2 cards remain/);
   assert.ok(!existsSync(join(dir, 'cards/process/bread.md')));
@@ -129,11 +129,48 @@ test('remove changes nothing when a name is wrong or Git cannot restore the card
 test('decide records the owner and leaves the rest of the card alone', async (t) => {
   const { call, read } = library(t, { 'process/bread.md': card() }, { git: false });
   assert.match(await call('decide', 'bread', 'keep'), /verdict changed from reject/);
-  assert.equal(read('cards/process/bread.md'), card({ verdict: 'keep', authority: 'owner', extra: 'basis: Owner decision recorded 2027-01-02\n' }));
-  await call('decide', 'bread', 'keep', '--basis', 'Agreed at breakfast');
-  assert.match(read('cards/process/bread.md'), /^basis: Agreed at breakfast$/m);
+  assert.equal(read('cards/process/bread.md'), card({ verdict: 'keep', authority: 'owner', extra: 'basis: Owner decision recorded 2027-01-02\nhistory: reject, recommendation (replaced 2027-01-02)\n' }));
   await assert.rejects(call('decide', 'bread', 'keep', '--basis', 'a: b'), /breaks YAML/);
   await assert.rejects(call('decide', 'bread', 'perhaps'), /Choose a verdict/);
+});
+
+test('decide never loses where an earlier owner decision came from', async (t) => {
+  const cited = card({ authority: 'owner', extra: 'basis: docs/INTENT.md, goal 3\n' });
+  const { call, read } = library(t, { 'process/bread.md': cited }, { git: false });
+  const file = 'cards/process/bread.md';
+  assert.match(await call('decide', 'bread', 'reject'), /already reject.*Basis kept: docs\/INTENT\.md, goal 3/);
+  assert.equal(read(file), cited);
+  assert.match(await call('decide', 'bread', 'keep'), /Basis: Owner decision recorded 2027-01-02\nKept in history: reject, docs\/INTENT\.md, goal 3/);
+  assert.match(read(file), /^basis: Owner decision recorded 2027-01-02$/m);
+  assert.match(read(file), /^history: reject, docs\/INTENT\.md, goal 3 \(replaced 2027-01-02\)$/m);
+  await call('decide', 'bread', 'keep', '--basis', 'Agreed at breakfast');
+  assert.match(read(file), /^basis: Agreed at breakfast$/m);
+  assert.match(read(file), /^history: keep, Owner decision recorded 2027-01-02 \(replaced 2027-01-02\); reject, docs\/INTENT\.md, goal 3 \(replaced 2027-01-02\)$/m);
+  assert.match(read('browse.html'), /Earlier verdicts<\/h3><p>keep, Owner decision/);
+  assert.match(await call('check'), /1 cards/);
+});
+
+test('accepting a recommendation adds no history', async (t) => {
+  const { call, read } = library(t, { 'process/bread.md': card() }, { git: false });
+  await call('decide', 'bread', 'reject', '--basis', 'Agreed at breakfast');
+  assert.equal(read('cards/process/bread.md'), card({ authority: 'owner', extra: 'basis: Agreed at breakfast\n' }));
+});
+
+test('a blank search never selects every card', async (t) => {
+  const { call, dir } = library(t, { 'process/bread.md': card(), 'agents/soup.md': card({ title: 'Cook soup' }) });
+  for (const blank of ['', '   ', '\t\n']) {
+    for (const args of [['remove', '--yes', '--force'], ['remove', '--area', 'process', '--yes', '--force'], ['remove', 'bread', '--yes', '--force'], ['list']]) {
+      await assert.rejects(call(...args, '--search', blank), /--search needs at least one word/);
+    }
+  }
+  assert.equal(loadLibrary(dir).cards.length, 2);
+  assert.match(await call('remove', '--search', '  soup  '), /remove cards\/agents\/soup\.md/);
+});
+
+test('listings and removal previews show who decided', async (t) => {
+  const { call } = library(t, { 'process/bread.md': card(), 'process/soup.md': card({ authority: 'owner', extra: 'basis: docs/INTENT.md\n' }) });
+  assert.match(await call('list'), /reject recommendation process +bread\n[\s\S]*reject owner decision process +soup/);
+  assert.match(await call('remove', '--area', 'process'), /bread\.md \(reject, recommendation\)\n {2}remove cards\/process\/soup\.md \(reject, owner decision\)/);
 });
 
 test('online check reports missing wording, error pages and network failures', async () => {

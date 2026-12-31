@@ -37,6 +37,8 @@ To make a verdict your own:
 node tools/practices/practices.mjs decide deploy-freeze adapt --basis "Agreed for the December holiday period"
 ```
 
+Use `--basis` to say where or why you decided. Without it, confirming an owner's verdict keeps the existing basis. A changed verdict gets today's date, and the earlier verdict and its basis move to `history` on the card.
+
 ## Add or edit
 
 Copy [TEMPLATE.md](TEMPLATE.md) to `cards/<area>/<name>.md`, or edit a card directly. Then run:
