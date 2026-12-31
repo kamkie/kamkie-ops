@@ -7,7 +7,8 @@ const usage = [
   'node tools/home/index.mjs start (--app KEY | --cross) [--note TEXT]',
   'node tools/home/index.mjs record (--app KEY | --cross) --run ID --note TEXT',
   'node tools/home/index.mjs read (--app KEY | --cross) --run ID',
-  'Common options: --project PATH --home PATH --tool PATH --git-windows'
+  'Common options: --project PATH --home PATH --git-windows',
+  'resolve and start accept --tool PATH. start and record maintain shared exclusions in .git/info/exclude.'
 ].join('\n')
 
 function main() {

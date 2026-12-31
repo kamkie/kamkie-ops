@@ -6,6 +6,8 @@ Choose the [project paragraph](../../templates/project.md) for a checkout that n
 
 From this home's checkout, run these commands in Bash or PowerShell. The first is read-only. The second creates one private record in the primary checkout. Keep the JSON output private. It can contain machine paths, app context and the full history.
 
+Before writing, `start` and `record` append any needed `**/_private/` and `/local/` rules to the primary checkout's `.git/info/exclude`. This preserves existing entries and covers linked worktrees and branches that lack those ignore rules. The rules stay local to the clone. The CLI reports additions on standard error. Starting with an unfamiliar app key also prints a warning and lists existing app directories in primary. Check the spelling before you start. A new key creates a new directory.
+
 ```sh
 node tools/home/index.mjs resolve --app day-log
 node tools/home/index.mjs start --app day-log --note "Check January 31 with reader 2"
@@ -40,7 +42,16 @@ The JSON pairs `project` and `home` with `projectPrimary` and `primary`. Use reg
 
 ## Customize or remove
 
+For manual setup, first open the primary checkout's `.git/info/exclude` and put these rules on separate lines at the end, preserving the existing entries. Check the file and its parents for links before editing. A branch can override these rules or track files, so check the destination again after switching branches.
+
+```gitignore
+**/_private/
+/local/
+```
+
 Copy [context.md](../../templates/local/context.md) to the app path above and edit it. For machine settings, copy [home.json](../../templates/local/home.json) to `local/overrides/home.json` in primary. Set the optional `tool` to an absolute path, for example `{"tool":"/usr/bin/node"}`. Use the caller's OS syntax. The CLI reports a path and source without executing the tool. Try `node tools/home/index.mjs resolve --tool /opt/bin/node` on Linux. Priority runs from explicit input through machine JSON and `KAMKIE_TOOL` to the current Node executable. Use `local/scratch/<id>/` for disposable work.
+
+`resolve` and `start` validate only the winning tool setting. An empty environment value falls back to Node. `read` and `record` skip tool settings so a session on another OS can resume the same run.
 
 Before manual writes check the actual destination with `git check-ignore -v -- PATH` and `git ls-files -- PATH`. Expect an ignore match and no tracked files. Check each component for links. The CLI checks its own state paths before use. This assumes a trusted checkout where other processes leave the directory structure in place. Follow the [privacy checklist](../../PRIVACY.md) when sharing a reproduction.
 

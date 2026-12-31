@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { existsSync, linkSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 
 const cli = fileURLToPath(new URL('../tools/home/index.mjs', import.meta.url))
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, windowsHide: true })
@@ -40,7 +40,7 @@ function setup(t) {
     assert.equal(call.status, 1)
     assert.match(call.stderr, pattern)
   }
-  return { root, home, app, env, ok, fails }
+  return { root, home, app, env, ok, fails, invoke }
 }
 
 test('nested linked projects find home via primary and explicit mappings select an active home', t => {
@@ -73,6 +73,7 @@ test('nested linked projects find home via primary and explicit mappings select 
 test('fresh clone, typed precedence, alias and handoff', t => {
   const { home, app, env, ok, fails } = setup(t)
   const lookup = ['resolve', '--app', 'day-log']
+  env.KAMKIE_TOOL = ''
   const fresh = ok(...lookup)
   assert.equal(fresh.context, null)
   assert.equal(fresh.tool.source, 'default')
@@ -84,6 +85,8 @@ test('fresh clone, typed precedence, alias and handoff', t => {
   const file = join(config, 'home.json')
   writeFileSync(file, '{"tool":42}')
   fails(/absolute/, ...lookup)
+  assert.equal(ok(...lookup, '--tool', process.execPath).tool.source, 'explicit')
+  env.KAMKIE_TOOL = 'relative'
   writeFileSync(file, JSON.stringify({ tool: join(home, 'machine') }))
   assert.equal(ok(...lookup).tool.source, 'local/overrides/home.json')
   assert.equal(ok(...lookup, '--tool', process.execPath).tool.source, 'explicit')
@@ -93,8 +96,10 @@ test('fresh clone, typed precedence, alias and handoff', t => {
   assert.equal(first.context, 'Reader 2')
   assert.equal(first.evidence, join(app, 'runs', first.run))
   const id = ['--app', 'day-log', '--run', first.run]
+  writeFileSync(file, 'invalid JSON')
   ok('record', ...id, '--note', 'Only A observed')
   assert.equal(ok('read', ...id).entries[1].note, 'Only A observed')
+  writeFileSync(file, JSON.stringify({ tool: join(home, 'machine') }))
   assert.notEqual(ok('start', '--app', 'day-log').run, first.run)
   fails(/absent/, 'read', '--cross', '--run', first.run)
   writeFileSync(join(first.evidence, 'run.jsonl'), '{"app":"other"}\n')
@@ -130,4 +135,44 @@ test('lookalike origin and missing mapping do not fall through', t => {
   git(home, 'remote', 'set-url', 'origin', 'https://github.com/kamkie/kamkie-ops-fork.git')
   fails(/unverified/, 'resolve', '--home', home)
   fails(/inaccessible/, 'resolve', '--home', join(root, 'gone'))
+})
+
+test('one shared exclusion survives a checkout without ignore rules and preserves personal entries', t => {
+  const { home, app, ok, invoke } = setup(t)
+  git(home, 'switch', '-qc', 'without-rules')
+  writeFileSync(join(home, '.gitignore'), '# old branch\n')
+  git(home, '-c', 'user.name=Tester', '-c', 'user.email=test@example.org', '-c', 'commit.gpgsign=false', 'commit', '-qam', 'old')
+  git(home, 'switch', '-q', '--detach', 'HEAD~1')
+  const exclude = join(home, '.git', 'info', 'exclude')
+  const before = '# custom\r\n*.mine'
+  writeFileSync(exclude, before)
+  mkdirSync(join(home, 'apps', 'day-log'), { recursive: true })
+  ok('resolve', '--app', 'day-log')
+  assert.equal(readFileSync(exclude, 'utf8'), before)
+  const call = invoke('start', '--app', 'daylog')
+  assert.equal(call.status, 0, call.stderr)
+  assert.match(call.stderr, /daylog.*Known keys.*day-log/)
+  const { run } = JSON.parse(call.stdout)
+  const saved = before + '\n**/_private/\n/local/\n'
+  assert.equal(readFileSync(exclude, 'utf8'), saved)
+  ok('start', '--cross')
+  assert.equal(readFileSync(exclude, 'utf8'), saved)
+  mkdirSync(join(home, 'local'))
+  writeFileSync(join(home, 'local', 'scratch'), 'sample')
+  git(home, 'switch', '-q', 'without-rules')
+  assert.equal(git(home, 'status', '--porcelain', '-uall').toString(), '')
+  assert.equal(ok('read', '--app', 'daylog', '--run', run).run, run)
+  assert.equal(readFileSync(exclude, 'utf8'), saved)
+  assert.equal(existsSync(app), false)
+})
+
+test('refuse linked Git exclusions before creating state', t => {
+  const { root, home, fails } = setup(t)
+  const exclude = join(home, '.git', 'info', 'exclude')
+  writeFileSync(exclude, '# personal\n')
+  const outside = join(root, 'outside')
+  linkSync(exclude, outside)
+  fails(/Unsafe Git exclude/, 'start', '--cross')
+  assert.equal(readFileSync(outside, 'utf8'), '# personal\n')
+  assert.equal(existsSync(join(home, '_private')), false)
 })

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { appendFileSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 
 const aliases = new Map([['day_log', 'day-log']])
@@ -9,6 +9,40 @@ export function keyFor(input) {
     throw Error('Use a canonical app key or a known alias.')
   }
   return key
+}
+
+// This checkout's .git directory is shared by its linked worktrees.
+function protectAcrossBranches(primary) {
+  const metadata = join(primary, '.git')
+  const info = join(metadata, 'info')
+  const file = join(info, 'exclude')
+  const stat = path => lstatSync(path, { throwIfNoEntry: false })
+  if (!stat(metadata)?.isDirectory() || (stat(info) && !stat(info).isDirectory())) {
+    throw Error('Unsafe Git info directory.')
+  }
+  const entry = stat(file)
+  if (entry && (!entry.isFile() || entry.nlink !== 1)) throw Error('Unsafe Git exclude file.')
+  const prior = entry ? readFileSync(file, 'utf8') : ''
+  const rules = ['**/_private/', '/local/']
+  const lines = prior.split(/\r?\n/)
+  const lastException = lines.findLastIndex(line => line.startsWith('!'))
+  const missing = rules.filter(rule => lines.lastIndexOf(rule) <= lastException)
+  if (!missing.length) return
+  console.error('Adding shared checkout exclusions to .git/info/exclude: ' + missing.join(', '))
+  mkdirSync(info, { recursive: true })
+  const separator = prior && !prior.endsWith('\n') ? '\n' : ''
+  appendFileSync(file, separator + missing.join('\n') + '\n')
+  const saved = readFileSync(file, 'utf8').split(/\r?\n/)
+  if (!rules.every(rule => saved.includes(rule))) throw Error('Cannot verify Git exclusions.')
+}
+
+function warnNewApp(primary, app) {
+  const root = join(primary, 'apps')
+  if (lstatSync(join(root, app), { throwIfNoEntry: false })) return
+  const known = lstatSync(root, { throwIfNoEntry: false })
+    ? readdirSync(root, { withFileTypes: true }).filter(item => item.isDirectory()).map(item => item.name).sort()
+    : []
+  console.error('New app directory for ' + app + '. Known keys in primary: ' + (known.join(', ') || '(none)'))
 }
 
 // All path components come from constants or validated keys and run IDs.
@@ -43,7 +77,7 @@ export function privateState({ primary }, git) {
     return file ? readFileSync(file, 'utf8') : null
   }
 
-  function settings(explicit) {
+  function machineTool() {
     const text = optional('local/overrides/home.json')
     let options = {}
     if (text !== null) {
@@ -55,17 +89,21 @@ export function privateState({ primary }, git) {
       if (!options || typeof options !== 'object' || Array.isArray(options) ||
           Object.keys(options).some(name => name !== 'tool')) throw Error('Expected an object with optional tool path.')
     }
-    const candidates = [
-      ['explicit', explicit], ['local/overrides/home.json', options.tool],
-      ['KAMKIE_TOOL', process.env.KAMKIE_TOOL], ['default', process.execPath]
-    ]
-    for (const [source, path] of candidates) {
-      if (path !== undefined && (typeof path !== 'string' || !isAbsolute(path) || path.includes('\0'))) {
+    return options.tool
+  }
+
+  function settings(explicit) {
+    function validate(source, path) {
+      if (typeof path !== 'string' || !isAbsolute(path) || path.includes('\0')) {
         throw Error('Expected absolute tool path from ' + source)
       }
+      return { source, path }
     }
-    const [source, path] = candidates.find(([, value]) => value !== undefined)
-    return { source, path }
+    if (explicit !== undefined) return validate('explicit', explicit)
+    const machine = machineTool()
+    if (machine !== undefined) return validate('local/overrides/home.json', machine)
+    if (process.env.KAMKIE_TOOL) return validate('KAMKIE_TOOL', process.env.KAMKIE_TOOL)
+    return validate('default', process.execPath)
   }
 
   function scope(app) {
@@ -83,9 +121,10 @@ export function privateState({ primary }, git) {
   function execute(command, app, { run, note, tool }) {
     const base = scope(app)
     const result = {
-      app: app ?? null, tool: settings(tool),
+      app: app ?? null,
       context: app ? optional(base + '/context.md') : null
     }
+    if (command === 'resolve' || command === 'start') result.tool = settings(tool)
     if (command === 'resolve') return result
     const prefix = new Date().toISOString().slice(0, 10).replaceAll('-', '') + '-' + (app ?? 'cross') + '-'
     if (command === 'start') run = prefix + randomUUID()
@@ -96,6 +135,9 @@ export function privateState({ primary }, git) {
     const evidence = join(primary, folder)
     const now = new Date().toISOString()
     if (command === 'start') {
+      if (app) warnNewApp(primary, app)
+      protectAcrossBranches(primary)
+      git(primary, 'check-ignore', '--', folder + '/run.jsonl')
       mkdirSync(join(primary, base, 'runs'), { recursive: true, mode: 0o700 })
       mkdirSync(evidence, { mode: 0o700 })
       const header = { run, app: result.app, started: now, note }
@@ -111,6 +153,8 @@ export function privateState({ primary }, git) {
     }
     if (entries[0]?.run !== run || entries[0].app !== result.app) throw Error('Run metadata mismatch.')
     if (command === 'record') {
+      protectAcrossBranches(primary)
+      git(primary, 'check-ignore', '--', folder + '/run.jsonl')
       const entry = { at: now, note }
       appendFileSync(file, JSON.stringify(entry) + '\n')
       entries.push(entry)
