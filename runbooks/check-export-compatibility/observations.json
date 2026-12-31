@@ -1,0 +1,10 @@
+{
+  "month-end": {
+    "old": { "exported": ["A", "B"], "old": ["A", "B"], "new": ["A", "B"] },
+    "new": { "exported": ["A", "B"], "old": ["A", "B"], "new": ["A", "B"] }
+  },
+  "control": {
+    "old": { "exported": ["A"], "old": ["A"], "new": ["A"] },
+    "new": { "exported": ["A"], "old": ["A"], "new": ["A"] }
+  }
+}

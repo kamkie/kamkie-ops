@@ -1,0 +1,11 @@
+{
+  "target": "sample-west",
+  "candidate": "build-18",
+  "previous": "build-17",
+  "checks": [
+    { "name": "compatibility", "build": "build-18", "result": "pass" },
+    { "name": "install", "build": "build-18", "result": "pass" }
+  ],
+  "recovery": { "from": "build-18", "to": "build-17", "result": "pass" },
+  "observation": { "target": "sample-west", "build": "build-18", "smoke": "pass", "control": "pass" }
+}

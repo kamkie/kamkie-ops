@@ -1,0 +1,11 @@
+{
+  "entries": [
+    { "id": "A", "date": "2026-01-30" },
+    { "id": "B", "date": "2026-01-31" },
+    { "id": "C", "date": "2026-02-01" }
+  ],
+  "cases": [
+    { "name": "month-end", "from": "2026-01-30", "through": "2026-01-31", "expected": ["A", "B"] },
+    { "name": "control", "from": "2026-01-30", "through": "2026-01-30", "expected": ["A"] }
+  ]
+}
