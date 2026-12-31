@@ -47,13 +47,13 @@ function warnNewApp(primary, app) {
 
 // All path components come from constants or validated keys and run IDs.
 export function privateState({ primary }, git) {
-  function checked(path, writing = false) {
+  function checked(path, command = 'read') {
     const parts = path.split('/')
     let current = primary
     for (const [index, part] of parts.entries()) {
       current = join(current, part)
       const entry = lstatSync(current, { throwIfNoEntry: false })
-      if (!entry && !writing) return null
+      if (!entry && command !== 'start') return null
       if (entry && (index === parts.length - 1
         ? !entry.isFile() || entry.nlink !== 1
         : !entry.isDirectory() || lstatSync(join(current, '.git'), { throwIfNoEntry: false }))) {
@@ -64,6 +64,7 @@ export function privateState({ primary }, git) {
     if (git(primary, 'ls-files', '--', root) || git(primary, 'ls-tree', 'HEAD', '--', root)) {
       throw Error('Private directory contains tracked files.')
     }
+    if (command === 'start' || command === 'record') protectAcrossBranches(primary)
     try {
       git(primary, 'check-ignore', '--', path)
     } catch {
@@ -120,24 +121,25 @@ export function privateState({ primary }, git) {
 
   function execute(command, app, { run, note, tool }) {
     const base = scope(app)
+    if (command === 'start') {
+      const date = new Date().toISOString().slice(0, 10).replaceAll('-', '')
+      run = date + '-' + (app ?? 'cross') + '-' + randomUUID()
+    }
+    if (command !== 'resolve' && !/^\d{8}-[a-z0-9-]+-[a-f0-9-]{36}$/.test(run)) throw Error('Invalid run ID.')
+    const folder = base + '/runs/' + run
+    // Establish ignore coverage before opening optional private context on an older branch.
+    const file = command === 'resolve' ? null : checked(folder + '/run.jsonl', command)
+    if (command !== 'resolve' && !file) throw Error('Run absent in this scope.')
     const result = {
       app: app ?? null,
       context: app ? optional(base + '/context.md') : null
     }
     if (command === 'resolve' || command === 'start') result.tool = settings(tool)
     if (command === 'resolve') return result
-    const prefix = new Date().toISOString().slice(0, 10).replaceAll('-', '') + '-' + (app ?? 'cross') + '-'
-    if (command === 'start') run = prefix + randomUUID()
-    if (!/^\d{8}-[a-z0-9-]+-[a-f0-9-]{36}$/.test(run)) throw Error('Invalid run ID.')
-    const folder = base + '/runs/' + run
-    const file = checked(folder + '/run.jsonl', command === 'start')
-    if (!file) throw Error('Run absent in this scope.')
     const evidence = join(primary, folder)
     const now = new Date().toISOString()
     if (command === 'start') {
       if (app) warnNewApp(primary, app)
-      protectAcrossBranches(primary)
-      git(primary, 'check-ignore', '--', folder + '/run.jsonl')
       mkdirSync(join(primary, base, 'runs'), { recursive: true, mode: 0o700 })
       mkdirSync(evidence, { mode: 0o700 })
       const header = { run, app: result.app, started: now, note }
@@ -153,8 +155,6 @@ export function privateState({ primary }, git) {
     }
     if (entries[0]?.run !== run || entries[0].app !== result.app) throw Error('Run metadata mismatch.')
     if (command === 'record') {
-      protectAcrossBranches(primary)
-      git(primary, 'check-ignore', '--', folder + '/run.jsonl')
       const entry = { at: now, note }
       appendFileSync(file, JSON.stringify(entry) + '\n')
       entries.push(entry)

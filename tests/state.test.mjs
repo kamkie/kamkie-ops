@@ -113,9 +113,8 @@ test('reject unsafe state before writing', t => {
   fails(/canonical/, 'start', '--app', '../outside')
   fails(/canonical/, 'start', '--app', 'other_key')
   fails(/Invalid run/, 'read', '--cross', '--run', '../outside')
-  writeFileSync(join(home, '.gitignore'), '/local/\n')
-  fails(/ignore coverage/, 'start', '--cross')
-  assert.equal(existsSync(join(home, '_private')), false)
+  const exclude = join(home, '.git', 'info', 'exclude')
+  const prior = readFileSync(exclude, 'utf8')
   writeFileSync(join(home, '.gitignore'), '**/_private/\n')
   mkdirSync(app, { recursive: true })
   const outside = join(root, 'other')
@@ -128,6 +127,35 @@ test('reject unsafe state before writing', t => {
   writeFileSync(join(home, '_private', 'tracked'), '')
   git(home, 'add', '-f', '_private/tracked')
   fails(/tracked/, 'start', '--cross')
+  assert.equal(readFileSync(exclude, 'utf8'), prior)
+})
+
+test('the first write protects an older primary before reading app context', t => {
+  const { root, home, app, ok, fails } = setup(t)
+  const linked = join(root, 'linked')
+  git(home, 'worktree', 'add', '-q', '--detach', linked)
+  writeFileSync(join(home, '.gitignore'), '/_private/\n')
+  mkdirSync(app, { recursive: true })
+  writeFileSync(join(app, 'context.md'), 'Use the old reader')
+  const args = ['--app', 'day-log', '--home', linked]
+  const exclude = join(home, '.git', 'info', 'exclude')
+  writeFileSync(exclude, '# personal\n')
+  fails(/ignore coverage/, 'resolve', ...args)
+  const first = ok('start', ...args)
+  assert.equal(first.context, 'Use the old reader')
+  assert.equal(first.evidence, join(app, 'runs', first.run))
+  assert.match(readFileSync(exclude, 'utf8'), /^# personal\n\*\*\/_private\/\n\/local\/\n$/)
+  writeFileSync(exclude, '# reset\n')
+  ok('record', ...args, '--run', first.run, '--note', 'Verified')
+  git(home, 'check-ignore', join(first.evidence, 'run.jsonl'))
+  assert.equal(ok('read', ...args, '--run', first.run).entries[1].note, 'Verified')
+})
+
+test('an explicit exception still blocks the write after shared exclusions', t => {
+  const { home, fails } = setup(t)
+  writeFileSync(join(home, '.gitignore'), '!/_private/\n')
+  fails(/ignore coverage/, 'start', '--cross')
+  assert.equal(existsSync(join(home, '_private')), false)
 })
 
 test('lookalike origin and missing mapping do not fall through', t => {
