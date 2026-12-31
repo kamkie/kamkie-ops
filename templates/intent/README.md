@@ -10,7 +10,7 @@ Copy the smallest one that answers the next person's questions. Replace the prom
 | [change/](change/intent.md) | Different people own the intent, spec, plan and delivery | [The same change in four files](examples/day-log/change/intent.md) |
 | [glossary.md](glossary.md) | One word causes different behavior in different heads | [Entry date and export range](examples/day-log/glossary.md) |
 | [decision.md](decision.md) | A costly choice had a real alternative and will puzzle someone later | [Tags are opt-in](examples/day-log/decisions/0001-export-tags-on-request.md) |
-| [interview.md](interview.md) | An interview continues in another session and you want plain notes | [A record made with the script](examples/day-log/interview.json) |
+| [interview.md](interview.md) | You want to save an interview between sessions as plain notes | [A record made with the script](examples/day-log/interview.json) |
 
 `change.md` and `change/` are alternatives. Pick one per change.
 

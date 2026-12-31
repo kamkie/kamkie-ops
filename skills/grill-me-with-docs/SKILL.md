@@ -23,7 +23,7 @@ The request sets what happens to the answers:
 | Update the docs, or "grill me with docs" | Edit the docs. |
 | Build the change as well | Edit the docs, then implement and test the settled behavior. |
 
-Answering your questions does not turn an advice request into an editing one. If the user later asks for the edit, make it.
+An explicit limit wins, so "grill me with docs, advice only" leaves files unchanged. Answering your questions or planning to continue later does not turn an advice request into an editing one. If the user later asks for the edit, make it.
 
 Read the project's instructions and whatever explains its purpose, such as the README, `docs/INTENT.md` or decision records. Check the code, issues and history the plan touches. Look for:
 
@@ -44,16 +44,18 @@ Give each question the relevant finding with its source, your recommendation and
 
 Test a vague answer with a specific case. Check each answer against the docs, earlier answers and options already rejected.
 
-- **The user clearly corrects something.** The correction replaces the old answer or doc. Apply it and mention what it replaced. Look again at any later answer that relied on the old one.
+- **The user clearly corrects something.** The correction replaces the old answer. Use it from then on and mention what it replaced. Correct the doc too if the request includes edits. For advice only, propose the new wording. Look again at any later answer that relied on the old one.
 - **It is unclear whether they meant to change it, and the difference matters.** Show both versions and ask which one stands.
 
 Settle small, reversible details yourself. Stop when the remaining questions would change neither the next step nor the docs, or when the user wants to stop.
 
-If the interview may continue in another session, keep the questions, answers and rejected options in one file outside version control. A shared engineering home may offer a format for it, such as `workflows/resumable/`. Interviews that finish in one sitting don't need it.
+If the interview pauses, end with a short summary in chat of what was decided, what was turned down and what is still open. The user can continue from it later. For example, "Advice only. Challenge my plan, we'll continue tomorrow" gets a chat summary and creates no file.
 
-## 3. Write down what the next person needs
+Save an interview record only when the user asks for one. That request covers the record, not the project's docs. Continue an existing record if the user points to it. Otherwise keep it in the primary checkout, in a path Git ignores. In an engineering home, use `apps/<key>/_private/runs/<id>/` for one app or `_private/runs/<id>/` for work across apps. The home may offer a format, such as `workflows/resumable/`.
 
-Update the docs as answers settle. Use the files and format the project already has.
+## 3. Word what the next person needs
+
+When the request includes edits, update the docs as answers settle. For advice only, propose the same wording and location in chat. The rest of this section applies to both. Use the files and format the project already has.
 
 | What was settled | Where it goes |
 | --- | --- |
@@ -67,9 +69,9 @@ For a decision, give the choice, the main alternative, the reason and what would
 
 > People send each report themselves. We considered automatic email, but a report can contain details its author wants to remove first. Revisit this if teams ask for scheduled reports that nobody edits.
 
-Mark behavior as planned until it is built. When a decision changes, update the current explanation. Follow the project's convention if it keeps superseded records.
+Mark behavior as planned until it is built. When a decision changes, revise the current explanation. Follow the project's convention if it keeps superseded records.
 
-If the project has no statement of intent, start one in the README or `docs/INTENT.md`. Cover who it is for, one example of success, its goals and its non-goals. Use what the user said or confirmed. A useful non-goal names something people might actually propose and explains why it doesn't fit.
+If the project has no statement of intent, draft one for the README or `docs/INTENT.md`. Cover who it is for, one example of success, its goals and its non-goals. Use what the user said or confirmed. A useful non-goal names something people might actually propose and explains why it doesn't fit.
 
 ## 4. Choose the right owner
 
@@ -77,9 +79,9 @@ If the project has no statement of intent, start one in the README or `docs/INTE
 - **Shared engineering home.** A practice that several projects use belongs in the home's guide. Projects link to it. If a project does something different, record the difference and the reason in that project.
 - **Personal instructions or a local override.** One person's preferences and machine paths belong here. Codex reads `AGENTS.override.md` instead of the `AGENTS.md` beside it, so a new override should tell the agent to read that file too. If an override contains a decision that other contributors need, propose moving it into the project's docs.
 
-A home can have its own intent doc. Update it only when the discussion is about the home. If the home is unavailable, continue with the project alone.
+A home can have its own intent doc. Change it only when the discussion is about the home and the request includes edits. If the home is unavailable, continue with the project alone.
 
-Before writing to a public project, leave out names, private quotes and internal details that came up in the interview.
+In wording meant for a public project, leave out names, private quotes and internal details that came up in the interview.
 
 ## 5. Check the result against the answers
 

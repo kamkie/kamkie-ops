@@ -41,7 +41,7 @@ function requirePrivatePath(path) {
   if (result.status === 0) return;
   fail(
     result.status === 1
-      ? `${path} is not ignored by Git. Use an ignored path such as _private/runs/<id>/interview.json, or add --shared if the record is safe to commit.`
+      ? `${path} is not ignored by Git. Use an ignored path such as apps/<key>/_private/runs/<id>/interview.json for one app or _private/runs/<id>/interview.json across apps, or add --shared if the record is safe to commit.`
       : `Could not check whether Git ignores ${path}. Check that Git works in ${root}.`,
   );
 }
@@ -216,13 +216,14 @@ const commands = {
       if (options.length < 2 || new Set(options).size !== options.length || options.some((option) => !option || /[,=]/.test(option))) {
         fail('Give at least two different options separated by "|", without commas or "=".');
       }
-      if (!options.includes(values.recommend)) fail(`The recommendation must be one of: ${options.join(' | ')}.`);
+      const recommend = values.recommend.trim();
+      if (!options.includes(recommend)) fail(`The recommendation must be one of: ${options.join(' | ')}.`);
       const after = values.after ? parsePairs(values.after, { choiceRequired: false }) : [];
       for (const need of after) {
         const earlier = find(record, need.question);
         if (need.choice && !earlier.options.includes(need.choice)) fail(`${need.question} has no option "${need.choice}".`);
       }
-      const { question, recommend, because, source } = values;
+      const { question, because, source } = values;
       record.questions.push({ id, question, ...(source && { source }), options, recommend, because, after });
       save(path, record);
       console.log(`Added ${id}`);
@@ -242,7 +243,8 @@ const commands = {
   answer: {
     positionals: 2,
     options: { note: { type: 'string' }, 'new-option': { type: 'boolean' } },
-    run(path, [id, choice], { note, 'new-option': newOption }) {
+    run(path, [id, text], { note, 'new-option': newOption }) {
+      const choice = text.trim();
       const record = load(path);
       const question = find(record, id);
       const state = statuses(record).get(id);
@@ -250,7 +252,7 @@ const commands = {
       if (state === 'dropped') fail(`${id} no longer applies after an earlier answer.`);
       if (!question.options.includes(choice)) {
         if (!newOption) fail(`${id} has no option "${choice}". Choose ${question.options.join(' | ')}, or add --new-option.`);
-        if (!choice.trim() || /[,=|]/.test(choice)) fail('An option cannot be empty or contain commas, "=" or "|".');
+        if (!choice || /[,=|]/.test(choice)) fail('An option cannot be empty or contain commas, "=" or "|".');
         question.options.push(choice);
       }
       const previous = question.answer;

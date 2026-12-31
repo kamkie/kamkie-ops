@@ -20,7 +20,7 @@ To see finished documents first, open the [Day Log example](../../templates/inte
 | --- | --- | --- |
 | [Shape intent](../../skills/shape-intent/SKILL.md) | Gives you a draft to correct and asks little | Start here for a clear request |
 | [Grill me with docs](../../skills/grill-me-with-docs/SKILL.md) | Questions the plan first, then updates the docs | Use when the direction is uncertain |
-| [Resumable interview](../../workflows/resumable/README.md) | Adds a private record and a check of the final decisions | Off. Add it when the interview spans sessions |
+| [Resumable interview](../../workflows/resumable/README.md) | Adds a private record and a check of the final decisions | Off. Add it when you want a saved record between sessions |
 
 **How much should you write?**
 

@@ -126,6 +126,20 @@ test('an unlisted answer has to be added on purpose', (t) => {
   assert.match(s.ok('show', 'r.json'), /Answer: per account/);
 });
 
+test('spaces around a choice do not create a different option', (t) => {
+  const s = setup(t);
+  s.ok('start', 'r.json', '--topic', 'Tags');
+  s.ok('ask', 'r.json', 'Q1', '--question', 'x', '--options', ' a | b ', '--recommend', ' a ', '--because', 'x');
+  s.ok('answer', 'r.json', 'Q1', ' a ');
+  s.ok('answer', 'r.json', 'Q1', ' sometimes ', '--new-option');
+  s.ok('answer', 'r.json', 'Q1', 'sometimes');
+  s.ok('decide', 'r.json', 'D1', '--from', 'Q1= sometimes ', '--in', 'none', '--text', 'Sometimes');
+  s.ok('check', 'r.json');
+  const [question] = JSON.parse(readFileSync(join(s.folder, 'r.json'), 'utf8')).questions;
+  assert.deepEqual(question.options, ['a', 'b', 'sometimes']);
+  s.refused(/cannot be empty/, 'answer', 'r.json', 'Q1', '  ', '--new-option');
+});
+
 test('bad input leaves an existing record unchanged', (t) => {
   const s = setup(t);
   addQuestions(s);
@@ -179,7 +193,7 @@ test('the commands in the guide produce the included Day Log record', (t) => {
     s.ok(...args);
   }
   assert.deepEqual(
-    JSON.parse(readFileSync(join(s.folder, '_private/runs/export-tags/interview.json'), 'utf8')),
+    JSON.parse(readFileSync(join(s.folder, 'apps/day-log/_private/runs/export-tags/interview.json'), 'utf8')),
     JSON.parse(readFileSync(example, 'utf8')),
   );
 });

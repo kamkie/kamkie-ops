@@ -1,6 +1,6 @@
 # Resumable interview
 
-Use this when decisions take several sessions, several people answer, or one changed answer can undo later ones. For an interview that ends in one sitting, either [skill](../README.md#two-ways-to-work-out-the-intent) works without a record.
+Use this when you want a saved record because decisions take several sessions, several people answer, or one changed answer can undo later ones. It is optional. Without it, either [skill](../README.md#two-ways-to-work-out-the-intent) works in chat, and a short summary is enough to continue later. Asking for a record doesn't ask for changes to the project's documents.
 
 The record keeps each question, its options, the recommendation, the answer and what was turned down. A new session can continue without asking again. At the end you can check that the documents still say what was decided.
 
@@ -19,39 +19,41 @@ Answers can include names and private reasons. Keep the record in ignored storag
 
 ## Work through an example
 
-Day Log users want tags in their export. The project's Day Log 1.x import accepts only three columns, so the first question is who gets the new column. The commands run from the home and work in Bash and PowerShell.
+Day Log users want tags in their export. The project's Day Log 1.x import accepts only three columns, so the first question is who gets the new column. The commands run from the home's primary checkout and work in Bash and PowerShell.
+
+The record below belongs to one app, Day Log. If this work already has a run, use its folder. Replace `apps/day-log/_private/runs/export-tags/interview.json` with `<evidence>/interview.json` in every command, where `<evidence>` is the full path of that folder. Put the path in quotes if it contains spaces.
 
 1. Start the record and add the questions. `--after "Q1=opt-in"` means Q2 matters only if Q1 is answered that way.
 
    ```sh
-   node workflows/resumable/interview.mjs start _private/runs/export-tags/interview.json --topic "Tags in the Day Log export"
-   node workflows/resumable/interview.mjs ask _private/runs/export-tags/interview.json Q1 --question "Should tags be exported only when someone asks for them?" --options "opt-in|always" --recommend opt-in --because "Day Log 1.x rejects a fourth column." --source "importVersion1 in day-log.mjs"
-   node workflows/resumable/interview.mjs ask _private/runs/export-tags/interview.json Q2 --question "Should people choose tags again for every export?" --options "each-export|remembered" --recommend each-export --because "Tags can be private, so a forgotten setting could share them." --after "Q1=opt-in"
+   node workflows/resumable/interview.mjs start apps/day-log/_private/runs/export-tags/interview.json --topic "Tags in the Day Log export"
+   node workflows/resumable/interview.mjs ask apps/day-log/_private/runs/export-tags/interview.json Q1 --question "Should tags be exported only when someone asks for them?" --options "opt-in|always" --recommend opt-in --because "Day Log 1.x rejects a fourth column." --source "importVersion1 in day-log.mjs"
+   node workflows/resumable/interview.mjs ask apps/day-log/_private/runs/export-tags/interview.json Q2 --question "Should people choose tags again for every export?" --options "each-export|remembered" --recommend each-export --because "Tags can be private, so a forgotten setting could share them." --after "Q1=opt-in"
    ```
 
 2. See what is ready. Only Q1 appears, because Q2 depends on it.
 
    ```sh
-   node workflows/resumable/interview.mjs next _private/runs/export-tags/interview.json
+   node workflows/resumable/interview.mjs next apps/day-log/_private/runs/export-tags/interview.json
    ```
 
 3. Record the answers. `--note` can hold the reason in the person's words. Use `--new-option` when they choose something you didn't list.
 
    ```sh
-   node workflows/resumable/interview.mjs answer _private/runs/export-tags/interview.json Q1 opt-in
-   node workflows/resumable/interview.mjs answer _private/runs/export-tags/interview.json Q2 each-export --note "I share exports with other people."
+   node workflows/resumable/interview.mjs answer apps/day-log/_private/runs/export-tags/interview.json Q1 opt-in
+   node workflows/resumable/interview.mjs answer apps/day-log/_private/runs/export-tags/interview.json Q2 each-export --note "I share exports with other people."
    ```
 
 4. Write the decision in the project's document, then record the same sentence. Use `--in none` for an answer that needs no documentation.
 
    ```sh
-   node workflows/resumable/interview.mjs decide _private/runs/export-tags/interview.json D1 --from "Q1=opt-in,Q2=each-export" --in templates/intent/examples/day-log/change/spec.md --text "Tags are left out unless the person selects them for that export."
+   node workflows/resumable/interview.mjs decide apps/day-log/_private/runs/export-tags/interview.json D1 --from "Q1=opt-in,Q2=each-export" --in templates/intent/examples/day-log/change/spec.md --text "Tags are left out unless the person selects them for that export."
    ```
 
 5. Check the result. `--project` is the checkout that contains the documents, which can be a different worktree from the record. It defaults to the current folder.
 
    ```sh
-   node workflows/resumable/interview.mjs check _private/runs/export-tags/interview.json --project .
+   node workflows/resumable/interview.mjs check apps/day-log/_private/runs/export-tags/interview.json --project .
    ```
 
 To resume later, run `show` and then `next`.

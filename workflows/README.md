@@ -7,7 +7,7 @@ Start with the shortest path that lets the next person do their part. You can mo
 | The expected behavior is agreed and something breaks it | [Short](short.md) | A failing example, a patch, a test and a review note |
 | One owner decides, but the behavior or the limits need writing down | [Full, in one file](full.md#keep-it-in-one-file) | One page that grows with the change |
 | Different people settle the need, the behavior and the build | [Full, in separate files](full.md#split-it-between-owners) | An intent, a spec, a plan and a delivery record |
-| The decisions take several sessions, or have many dependent answers | [Resumable interview](resumable/README.md), before any of the paths above | A private record of questions, answers and rejected options |
+| You want a saved record, because decisions take several sessions or depend on each other | [Resumable interview](resumable/README.md), before any of the paths above | A private record of questions, answers and rejected options |
 
 These paths work with one agent, several agents or by hand. The project decides who approves a change, which checks apply and how it is released.
 
