@@ -2,6 +2,8 @@
 
 Keep the project's purpose, build commands, tests and delivery process in its own checkout. A contributor with that checkout alone should be able to make and verify a change.
 
+When contributing an example back to this public home, use the [privacy checklist](../PRIVACY.md) to turn it into a reproducible case.
+
 ## Starter for a new project
 
 Use these questions to write the project's own introduction. Existing projects can link to the answers they already maintain.
