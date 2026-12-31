@@ -21,6 +21,8 @@ A local mapping can be as simple as a checkout path in your personal agent instr
 
 ## Try it
 
-Open a fresh session in a linked worktree and ask, “We changed our export format. How can we check whether existing clients still work?” Look for the [comparison across versions](../guides/export-compatibility.md) and the project's actual test commands. Check which local file the session used. A second checkout with the same origin and no mapping should lead to an explicit ambiguity.
+Open a fresh session in a linked worktree and ask, “We changed our export format. How can we check whether existing clients still work?” Look for the [comparison across versions](../guides/export-compatibility.md) and the project's actual test commands. Check which local file the session used.
+
+If both searched locations contain matching directories named `kamkie-ops` and there is no mapping, the session should report the ambiguity. A clone called `kamkie-ops-review` falls outside this search. Use a mapping to select it.
 
 [Catalog](../CATALOG.md)
