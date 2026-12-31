@@ -1,0 +1,7 @@
+# Public command names
+export
+preview
+export
+# Keep the dynamic plugin alias
+plugin.*
+preview

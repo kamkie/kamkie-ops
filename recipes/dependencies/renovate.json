@@ -1,0 +1,15 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["npm", "gradle", "gradle-wrapper", "github-actions"],
+  "prConcurrentLimit": 3,
+  "timezone": "Etc/UTC",
+  "schedule": ["* 0-5 * * 1"],
+  "packageRules": [
+    {
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["eslint", "@eslint/**", "typescript-eslint"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "lint tooling"
+    }
+  ]
+}
