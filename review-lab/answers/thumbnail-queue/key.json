@@ -1,0 +1,21 @@
+{
+  "defects": [],
+  "notDefects": [
+    {
+      "claim": "Two slots can take the same index because next++ is a race.",
+      "why": "The check and increment run without an await between them, so no other slot can run in between."
+    },
+    {
+      "claim": "Work continues after the call rejects.",
+      "why": "The README says work in progress is left to finish. No new item starts once the queue has handled the failure."
+    },
+    {
+      "claim": "One more item can start after another item throws.",
+      "why": "True when both finish in the same turn. The free slot resumes before the queue handles the rejection. The README allows this, and nothing starts afterwards."
+    }
+  ],
+  "fails": {
+    "before": ["a free slot takes the next item"],
+    "changed": []
+  }
+}

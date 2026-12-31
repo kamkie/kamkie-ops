@@ -1,6 +1,7 @@
 # Local experiments and personal working notes
 /.tmp/
-/_private/
+/local/
+**/_private/
 
 # Local environment settings
 .env

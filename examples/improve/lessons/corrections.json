@@ -1,0 +1,12 @@
+[
+  {"date": "2030-01-04", "task": "T1", "decision": "check-the-produced-file", "outcome": "missed", "guard": "none"},
+  {"date": "2030-01-04", "task": "T1", "decision": "check-the-produced-file", "outcome": "missed", "guard": "none"},
+  {"date": "2030-01-06", "task": "T2", "decision": "keep-the-second-request", "outcome": "missed", "guard": "none"},
+  {"date": "2030-01-09", "task": "T3", "decision": "check-the-produced-file", "outcome": "missed", "guard": "doc"},
+  {"date": "2030-01-11", "task": "T4", "decision": "check-the-produced-file", "outcome": "held", "guard": "doc"},
+  {"date": "2030-01-15", "task": "T5", "decision": "check-the-produced-file", "outcome": "missed", "guard": "doc"},
+  {"date": "2030-01-20", "task": "T6", "decision": "check-the-produced-file", "outcome": "held", "guard": "check"},
+  {"date": "2030-01-22", "task": "T7", "decision": "check-the-produced-file", "outcome": "held", "guard": "check"},
+  {"date": "2030-01-25", "task": "T8", "decision": "check-the-produced-file", "outcome": "held", "guard": "check"},
+  {"date": "2030-01-26", "task": "T9", "decision": "quote-the-path", "outcome": "held", "guard": "none"}
+]

@@ -1,0 +1,15 @@
+{
+  "defects": [
+    {
+      "id": "same-time-events-skipped",
+      "file": "src/feed.mjs",
+      "summary": "When a page ends between events with the same timestamp, the next page skips the rest of them.",
+      "match": "Names events sharing a timestamp being skipped at a page boundary. A general remark about cursor precision is not enough."
+    }
+  ],
+  "notDefects": [],
+  "fails": {
+    "before": ["an event added between pages does not repeat an old one"],
+    "changed": ["an import with one timestamp is read completely"]
+  }
+}

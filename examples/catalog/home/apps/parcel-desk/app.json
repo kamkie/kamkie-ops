@@ -1,0 +1,6 @@
+{
+  "title": "Parcel Desk",
+  "question": "Find a parcel that was handed over but never delivered",
+  "aliases": ["parcel_desk"],
+  "sources": ["https://example.com/parcel-desk"]
+}

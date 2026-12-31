@@ -1,0 +1,3 @@
+{
+  "change": "Remove repeated sign-in checks from note handlers\n\nThe app already refuses anonymous requests before it calls a handler. Keep that decision in one place."
+}

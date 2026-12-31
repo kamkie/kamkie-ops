@@ -1,0 +1,6 @@
+{
+  "name": "kamkie-ops",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node tools/verify.mjs" }
+}

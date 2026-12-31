@@ -1,0 +1,11 @@
+export:
+  stage: test
+  image: node:${NODE_VERSION}-bookworm
+  parallel:
+    matrix:
+      - NODE_VERSION: ["22", "24"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    - node --test tests/recipes.test.mjs

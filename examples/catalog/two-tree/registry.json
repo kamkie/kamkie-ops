@@ -1,0 +1,8 @@
+{
+  "systems": {
+    "parcel_desk": { "name": "Parcel Desk", "guide": "handbook/parcel-desk.md", "operations": "operations/parcel-desk/README.md" }
+  },
+  "documents": {
+    "warehouse-map": { "name": "Warehouse map", "file": "handbook/warehouse-map.md" }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "topic": "Tags in the Day Log export",
+  "questions": [
+    {
+      "id": "Q1",
+      "question": "Should tags be exported only when someone asks for them?",
+      "source": "importVersion1 in day-log.mjs",
+      "options": [
+        "opt-in",
+        "always"
+      ],
+      "recommend": "opt-in",
+      "because": "Day Log 1.x rejects a fourth column.",
+      "after": [],
+      "answer": {
+        "choice": "opt-in"
+      }
+    },
+    {
+      "id": "Q2",
+      "question": "Should people choose tags again for every export?",
+      "options": [
+        "each-export",
+        "remembered"
+      ],
+      "recommend": "each-export",
+      "because": "Tags can be private, so a forgotten setting could share them.",
+      "after": [
+        {
+          "question": "Q1",
+          "choice": "opt-in"
+        }
+      ],
+      "answer": {
+        "choice": "each-export",
+        "note": "I share exports with other people."
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D1",
+      "from": [
+        {
+          "question": "Q1",
+          "choice": "opt-in"
+        },
+        {
+          "question": "Q2",
+          "choice": "each-export"
+        }
+      ],
+      "in": "templates/intent/examples/day-log/change/spec.md",
+      "text": "Tags are left out unless the person selects them for that export."
+    }
+  ]
+}

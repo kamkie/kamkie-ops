@@ -1,0 +1,5 @@
+[
+  { "id": "A", "state": "expired", "held": false },
+  { "id": "B", "state": "current", "held": false },
+  { "id": "C", "state": "expired", "held": true }
+]

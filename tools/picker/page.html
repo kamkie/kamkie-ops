@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choose your toolkit · kamkie-ops</title>
+<style>
+:root{color-scheme:dark;--bg:#10191b;--panel:#172426;--line:#34474a;--ink:#eef5ef;--dim:#b3c5c6;--mint:#8be3bc;--tint:#1d3733;--accent:#f4c898}
+@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f4f6f2;--panel:#fff;--line:#cedbd5;--ink:#182d2d;--dim:#506360;--mint:#09684d;--tint:#e1f4eb;--accent:#924622}}
+*{box-sizing:border-box}
+body{max-width:1410px;margin:auto;padding:3vw;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+h1,h2,p{margin:0 0 .6rem}h1{font-size:clamp(2rem,4vw,3.8rem);letter-spacing:-.05em;line-height:1.15}
+h2{font-size:1.1rem;line-height:1.25}small,p{color:var(--dim)}
+b{font:600 .75rem monospace;color:var(--accent);text-transform:uppercase;letter-spacing:.1em}
+input,button,select{font:inherit;border:1px solid var(--line);border-radius:8px;color:inherit;background:var(--panel);padding:.55rem .8rem;max-width:100%}
+button,select{cursor:pointer}button:hover,select:hover,.picked{border-color:var(--mint)}
+button[aria-pressed=true],.primary{background:var(--mint);color:var(--bg);font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+main{display:grid;grid-template-columns:1fr 310px;gap:2rem;margin-top:1.8rem}
+.row{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+#query{flex:1;min-width:12rem}#count{margin:1rem 0;display:block}
+#cards,.columns{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+article,aside,dialog{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:1.1rem;color:inherit}
+article{display:flex;flex-direction:column;gap:.5rem}article.picked{background:var(--tint)}
+article .row{margin-top:auto}article p{font-size:.92rem}
+aside{position:sticky;top:1rem;align-self:start;max-height:95vh;overflow:auto}
+aside button,aside select{width:100%;margin:.35rem 0}aside p{font-size:.9rem}
+code,pre{font: .84rem/1.55 monospace;white-space:pre-wrap;display:block;background:var(--bg);padding:.6rem;border-radius:6px;overflow-wrap:anywhere}
+#picked{max-height:25vh;overflow:auto}#picked button{font: .83rem monospace;text-align:left;padding:.4rem;color:var(--dim)}
+dialog{width:min(1150px,96vw)}dialog::backdrop{background:#010809b8}
+dialog>.row{justify-content:space-between;margin-bottom:1rem}
+pre{max-height:56vh;overflow:auto}
+@media(max-width:850px){main{grid-template-columns:1fr;gap:1rem}aside{position:static;max-height:none;grid-row:1}#picked{max-height:15vh}}
+</style>
+<header>
+<b>◇ &nbsp; kamkie-ops &nbsp; / &nbsp; field guide</b>
+<h1>Choose your toolkit</h1>
+<p>Explore the collection, compare two approaches and take just the pieces you want.</p>
+</header>
+<main>
+<section>
+<div class="row">
+<input id="query" type="search" aria-label="Search" placeholder="Search titles, paths and text">
+<select id="kind" aria-label="Category"><option value="">All categories</option></select>
+<button id="only" aria-pressed="false">Selected</button>
+<button id="compare" disabled>Compare 0/2</button>
+</div>
+<div class="row"><small id="count" role="status"></small><button id="rejected" hidden></button></div>
+<div id="cards"></div>
+</section>
+<aside>
+<b>Your selection</b>
+<h2 id="total" aria-live="polite"></h2>
+<select id="preset" aria-label="Replace selection with preset"></select>
+<div id="picked"></div>
+<button class="primary" id="kit">Download kit · ZIP ↓</button>
+<button id="download">Download selection · JSON ↓</button>
+<small id="notice" role="status"></small>
+<details>
+<summary>Reuse the selection</summary>
+<p>Unzip the kit to edit the files. To use the same choices with a newer checkout, use selection.json from the ZIP or the JSON download.</p>
+<p>Move the downloaded JSON to <strong>.tmp/selection.json</strong>. From the original checkout run</p>
+<code>node tools/picker/index.mjs --load .tmp/selection.json --copy .tmp/kit</code>
+<p>Use a fresh folder each time. Links and commands can depend on other parts of the original checkout.</p>
+</details>
+</aside>
+</main>
+<dialog aria-label="Compare and preview">
+<div class="row"><b>Source preview</b><button id="close">Close</button></div>
+<div class="columns" id="columns"></div>
+</dialog>
+<script>
+/*KIT*/
+const {items,choices,selection,search,snapshots} = /*DATA*/
+const byId = id => document.getElementById(id)
+const chosen = new Set(selection.items)
+const comparing = new Set()
+const dialog = document.querySelector('dialog')
+document.querySelector('details').open = matchMedia('(min-width:851px)').matches
+const toggle = (set,id) => set.has(id) ? set.delete(id) : set.add(id)
+function add(parent,tag,text,click) {
+  const node = document.createElement(tag)
+  node.textContent = text
+  if (click) node.onclick = click
+  parent.append(node)
+  return node
+}
+function preview(list) {
+  byId('columns').replaceChildren()
+  for (const i of list) {
+    const column = add(byId('columns'),'section','')
+    if(i.decision) add(column,'b',i.decision)
+    add(column,'h2',i.title)
+    add(column,'small',i.entry)
+    if(i.command) add(column,'code',i.command)
+    add(column,'pre',i.body || i.files.join('\n')).tabIndex = 0
+    add(column,'button',chosen.has(i.id) ? 'Remove' : 'Add',e=>{
+      toggle(chosen,i.id)
+      e.target.textContent = chosen.has(i.id) ? 'Remove' : 'Add'
+      render()
+    })
+  }
+  dialog.showModal()
+}
+function render() {
+  const query = byId('query').value.toLowerCase().trim()
+  const kind = byId('kind').value
+  const only = byId('only').ariaPressed === 'true'
+  const visible = items.filter(i=>(!kind || i.kind===kind) && (!only || chosen.has(i.id)) &&
+    [i.title,i.body,i.id,i.command].join(' ').toLowerCase().includes(query))
+  byId('count').textContent = visible.length ? visible.length+' of '+items.length+' options' : 'No matches. Clear the search or change category.'
+  byId('cards').replaceChildren()
+  for(const i of visible) {
+    const card = add(byId('cards'),'article','')
+    card.classList.toggle('picked',chosen.has(i.id))
+    const label = i.decision || i.kind
+    add(card,'b',label+' · '+i.files.length+(i.files.length===1?' file':' files'))
+    add(card,'h2',i.title)
+    add(card,'small',i.id)
+    add(card,'p',i.description)
+    if(i.alternative) add(card,'p','Try instead — '+i.alternative)
+    if(i.command) add(card,'code',i.command)
+    const row = add(card,'div','')
+    row.className='row'
+    const pick = add(row,'button',chosen.has(i.id)?'✓ Added':'+ Add',()=>{toggle(chosen,i.id);render()})
+    pick.ariaPressed=String(chosen.has(i.id))
+    add(row,'button','Preview',()=>preview([i]))
+    const compare = add(row,'button','Compare',()=>{
+      toggle(comparing,i.id)
+      render()
+      if(comparing.size===2) byId('compare').click()
+    })
+    compare.ariaPressed=String(comparing.has(i.id))
+    compare.disabled=comparing.size===2 && !comparing.has(i.id)
+  }
+  byId('compare').textContent='Compare '+comparing.size+'/2'
+  byId('compare').disabled=comparing.size!==2
+  byId('picked').replaceChildren()
+  for(const id of chosen) add(byId('picked'),'button','× '+id,()=>{chosen.delete(id);render()})
+  byId('total').textContent=chosen.size+' selected'
+  byId('kit').disabled=chosen.size===0
+  byId('notice').textContent=''
+}
+if(choices.rejected) {
+  const rejected = byId('rejected')
+  rejected.hidden=false
+  const cards = items.filter(i=>i.kind==='Rejected')
+  const recommendations = cards.filter(i=>i.authority==='recommendation').length
+  const owners = cards.filter(i=>i.authority==='owner').length
+  rejected.textContent=cards.length+' rejected · '+recommendations+' recommendations · '+owners+' owner decisions'
+  rejected.onclick=()=>{
+    byId('only').ariaPressed='false'
+    byId('query').value=''
+    byId('kind').value='Rejected'
+    render()
+  }
+}
+for(const kind of new Set(items.map(i=>i.kind).sort())) add(byId('kind'),'option',kind)
+add(byId('preset'),'option','Replace with a preset…').disabled=true
+for(const [key,ids] of Object.entries(choices)) add(byId('preset'),'option',key+' ('+ids.length+')').value=key
+byId('preset').selectedIndex=0
+byId('preset').onchange=e=>{
+  chosen.clear()
+  choices[e.target.value].forEach(id=>chosen.add(id))
+  e.target.selectedIndex=0
+  render()
+}
+byId('only').onclick=e=>{e.target.ariaPressed=String(e.target.ariaPressed!=='true');render()}
+byId('query').value=search
+byId('query').oninput=byId('kind').onchange=render
+byId('compare').onclick=()=>preview(items.filter(i=>comparing.has(i.id)))
+byId('close').onclick=()=>dialog.close()
+dialog.onclose=()=>{comparing.clear();render()}
+function download(name,blob) {
+  const link=document.createElement('a')
+  link.download=name
+  link.href=URL.createObjectURL(blob)
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+const manifest=()=>JSON.stringify({version:1,items:[...chosen]},null,2)+'\n'
+byId('download').onclick=()=>{
+  document.querySelector('details').open=true
+  download('selection.json',new Blob([manifest()],{type:'application/json'}))
+}
+byId('kit').onclick=()=>{
+  try { download('kit.zip',kit(items,chosen,snapshots,manifest())) }
+  catch(error) { byId('notice').textContent=error.message+'. Try the JSON download and CLI.' }
+}
+render()
+</script>
+</html>

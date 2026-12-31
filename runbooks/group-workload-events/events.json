@@ -1,0 +1,7 @@
+[
+  { "namespace": "sample", "owner": "batch", "reason": "BackOff", "at": "2026-01-31T12:03:00Z", "unit": "job-b" },
+  { "namespace": "other", "owner": "batch", "reason": "BackOff", "at": "2026-01-31T12:00:00Z", "unit": "job-a" },
+  { "namespace": "sample", "owner": "web", "reason": "BackOff", "at": "2026-01-31T12:02:00Z", "unit": "web-a" },
+  { "namespace": "sample", "owner": "batch", "reason": "Started", "at": "2026-01-31T12:04:00Z", "unit": "job-b" },
+  { "namespace": "sample", "owner": "batch", "reason": "BackOff", "at": "2026-01-31T12:01:00Z", "unit": "job-a" }
+]

@@ -1,0 +1,24 @@
+{
+  "defects": [
+    {
+      "id": "failure-reused",
+      "file": "src/rates.mjs",
+      "summary": "A rejected lookup stays in the cache and never expires, so every later call repeats the old failure without asking the provider.",
+      "match": "Says that a failed or rejected lookup remains cached and blocks a retry."
+    }
+  ],
+  "notDefects": [
+    {
+      "claim": "A lookup that never finishes blocks every later caller.",
+      "why": "The README says fetchRate always settles because it has its own timeout."
+    },
+    {
+      "claim": "The ten minutes start when the request starts.",
+      "why": "The expiry time is set after the answer arrives, as before. A slow lookup is still reused for ten minutes."
+    }
+  ],
+  "fails": {
+    "before": ["simultaneous callers share one lookup"],
+    "changed": ["the call after a failure asks again"]
+  }
+}

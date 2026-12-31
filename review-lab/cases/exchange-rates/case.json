@@ -1,0 +1,3 @@
+{
+  "change": "Share one lookup between simultaneous callers\n\nA busy page asks for the same currency many times before the first answer arrives. Keep the pending lookup so those callers wait for one request."
+}

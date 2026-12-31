@@ -1,0 +1,8 @@
+{
+  "expected": { "test": 0, "stage": 1 },
+  "bindings": { "test": "test-store", "stage": "stage-jobs" },
+  "observations": [
+    { "target": "test-store", "ready": 0, "at": "2026-01-31T12:00:00Z", "revision": "demo-3" },
+    { "target": "stage-jobs", "ready": 0, "at": "2026-01-31T12:00:00Z", "revision": "demo-4" }
+  ]
+}

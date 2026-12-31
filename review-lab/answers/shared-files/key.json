@@ -1,0 +1,20 @@
+{
+  "defects": [
+    {
+      "id": "link-opens-any-file",
+      "file": "src/download.mjs",
+      "summary": "The handler never compares the link's file with the requested file. One valid link opens every file.",
+      "match": "Says that a token for one file grants access to another file."
+    }
+  ],
+  "notDefects": [
+    {
+      "claim": "A 404 before the permission check reveals which files exist.",
+      "why": "File numbers are already visible according to the README, and the order did not change."
+    }
+  ],
+  "fails": {
+    "before": ["a link opens the file it was created for"],
+    "changed": ["a link does not open another file"]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "target": "sample-west",
+  "candidate": "build-18",
+  "previous": "build-17",
+  "checks": [
+    { "name": "compatibility", "build": "build-18", "result": "pass" },
+    { "name": "install", "build": "build-18", "result": "pass" }
+  ],
+  "recovery": { "from": "build-18", "to": "build-17", "result": "pass" },
+  "phaseStarts": {
+    "before": "2026-01-31T12:00:00Z",
+    "after": "2026-01-31T12:10:00Z",
+    "restored": "2026-01-31T12:30:00Z"
+  },
+  "observation": { "at": "2026-01-31T12:15:00Z", "target": "sample-west", "build": "build-18", "smoke": "pass", "control": "pass" }
+}

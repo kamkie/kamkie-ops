@@ -1,0 +1,10 @@
+{
+  "claim": "Counting distinct tags in 12,000 rows takes less time with a Set than with a list.",
+  "before": { "run": ["node", "unique.mjs", "list"] },
+  "after": { "run": ["node", "unique.mjs", "set"] },
+  "expect": { "work": 12000, "result": 6000 },
+  "measure": "ms",
+  "runs": 7,
+  "minGain": 0.1,
+  "limiter": "The list version scans every tag seen so far for each row. This comes from reading the code, not a profile."
+}

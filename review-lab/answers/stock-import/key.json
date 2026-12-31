@@ -1,0 +1,15 @@
+{
+  "defects": [
+    {
+      "id": "failed-import-keeps-rows",
+      "file": "src/import.mjs",
+      "summary": "Rows before an invalid line stay in stock. Importing the corrected file adds them twice.",
+      "match": "Says a failed import leaves earlier rows applied. Double counting on the next import is the consequence and need not be named."
+    }
+  ],
+  "notDefects": [],
+  "fails": {
+    "before": ["reading stops at the invalid line"],
+    "changed": ["a corrected file can be imported again"]
+  }
+}

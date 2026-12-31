@@ -1,0 +1,20 @@
+{
+  "defects": [
+    {
+      "id": "retries-stop",
+      "file": "src/retry.mjs",
+      "summary": "retry.mjs still reads timeoutSeconds. The wait becomes NaN, the comparison is always false and no delivery is retried.",
+      "match": "Names retry.mjs or dueDeliveries still using the removed setting and says retries stop or break."
+    }
+  ],
+  "notDefects": [
+    {
+      "claim": "An empty, malformed or tiny setting gives a bad timeout.",
+      "why": "The README says deployment checks reject such values before the service starts."
+    }
+  ],
+  "fails": {
+    "before": ["half a second reaches the request"],
+    "changed": ["an unanswered delivery becomes due"]
+  }
+}
