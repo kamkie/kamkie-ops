@@ -10,7 +10,7 @@ A contributor asks, “I fixed the export. How do I show that older clients stil
 
 The project identifies the oldest supported reader. The [compatibility guide](guides/export-compatibility.md) shows how to compare it with the current one. Together they turn “the tests passed” into evidence a reviewer can check, such as “the previous reader opened a new export and preserved the dates.”
 
-[Find a guide](CATALOG.md) · [Connect a project](templates/project.md) · [Read the project intent, goals and non-goals](docs/INTENT.md)
+[Find a project or guide](CATALOG.md) · [Connect a project](templates/project.md) · [Read the project intent, goals and non-goals](docs/INTENT.md)
 
 ## Status
 
